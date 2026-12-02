@@ -26,6 +26,19 @@ The menu bar popover keeps the current stage, remaining time, and next action to
 
 <p align="center"><sub>Left: working / Center: mirroring pause / Right: manual pause<br>Click an image to view full size.</sub></p>
 
+## Look back at your breaks
+
+Open **Settings → Break history** to see how many breaks you took or skipped each day in the seven-day chart. Switch to **Last 30 days** for a calendar view. Select a day in either view to see the time and source of each entry. History starts when you upgrade to 0.7.0. Breather keeps today and the previous 29 days on this Mac only.
+
+<p align="center">
+  <a href="screenshots/break-history-7d.en.png"><img src="screenshots/break-history-7d.en.png" width="48%" alt="Seven-day chart showing 23 breaks taken and 6 skipped"></a>
+  <a href="screenshots/break-history-30d.en.png"><img src="screenshots/break-history-30d.en.png" width="48%" alt="30-day calendar with December 1 selected, showing 4 breaks taken and 1 skipped that day"></a>
+</p>
+
+<p align="center"><sub>Seven-day chart (left) and 30-day calendar (right). Mac screenshots with sample data. Click either image to enlarge.</sub></p>
+
+In the full-screen reminder, choose **I just took a break** to log a break and start your next work timer. The button appears only when skipping is allowed and strict mode is off.
+
 ## Rest themes
 
 Nine scenes for different kinds of pauses. Choose a theme, prompts, and sounds in **Settings → Break screen**. Use **Full-screen preview** at the bottom to experience the animation without affecting your work timer.
@@ -118,6 +131,8 @@ For example, the current session uses a **60-second** short break and a **120-se
 
 **Locking your Mac or putting it to sleep pauses the short break countdown.** On return, if the time spent locked or asleep reaches the automatic duration active for this session, the break counts as complete and a new work session starts. Otherwise, or if recognition is off, the remaining short break time resumes.
 
+Break history has a separate **two-hour limit**. If your Mac was locked or asleep long enough to meet the automatic break threshold and you were away for less than two hours, Breather adds one entry on the day you return, even if you left before midnight. After two hours or more away, such as overnight, the same timer rules apply and your break count stays the same.
+
 <details>
 <summary><strong>See a one-minute lock example and how inactivity works</strong></summary>
 
@@ -208,6 +223,7 @@ Each row covers the main changes. Follow a version link for full release notes a
 
 | Version | Main changes |
 | --- | --- |
+| [0.7.0](https://github.com/M3tar/Breather/releases/tag/v0.7.0) | Adds break history, **I just took a break**, and a summary of what’s new in the Settings sidebar after an upgrade. Fixes rain freezing during long breaks and the Pixel Stroll dinosaur stopping early. Full-screen breaks now fade in more smoothly. |
 | [0.6.0](https://github.com/M3tar/Breather/releases/tag/v0.6.0) | Export and clear runtime logs; restore default settings for Schedule, Menu bar, or Break screen separately. Set automatic breaks in seconds and apply related settings together. Adds an update-check fallback, clearer theme previews, separate train animation speeds, and improved action feedback. |
 | [0.5.0](https://github.com/M3tar/Breather/releases/tag/v0.5.0) | Three interface languages, dedicated Menu bar settings, improved break recognition and notifications, lower background CPU use, and Homebrew installation guidance. |
 | [0.4.0](https://github.com/M3tar/Breather/releases/tag/v0.4.0) | Background update checks with quiet menu bar and Settings hints; motion labels on theme cards. |
@@ -253,10 +269,10 @@ xcodebuild \
 Create a compressed release DMG:
 
 ```sh
-./scripts/build-dmg.sh 0.6.0
+./scripts/build-dmg.sh 0.7.0
 ```
 
-The artifact is written to `dist/Breather-0.6.0.dmg`. On a development Mac with stale release registrations, inspect and repair LaunchServices with:
+The artifact is written to `dist/Breather-0.7.0.dmg`. On a development Mac with stale release registrations, inspect and repair LaunchServices with:
 
 ```sh
 ./scripts/reset-local-release-registration.sh --dry-run

@@ -26,6 +26,19 @@
 
 <p align="center"><sub>左：工作中　/　中：镜像暂停　/　右：手动暂停（点击图片查看原尺寸）</sub></p>
 
+## 回看最近的休息
+
+打开「设置 → 休息记录」，可以在七天柱状图里看到每天休息了几次、跳过了几次，也可以切到「最近 30 天」的日历。选中一天，就能查看每条记录的时间和来源。记录从升级到 0.7.0 后开始，只保存在这台 Mac 上，保留今天和之前 29 天。
+
+<p align="center">
+  <a href="screenshots/break-history-7d-dark.zh-CN.png"><img src="screenshots/break-history-7d-dark.zh-CN.png" width="48%" alt="深色七天柱状图及 12 月 2 日的六条休息记录"></a>
+  <a href="screenshots/break-history-30d-dark.zh-CN.png"><img src="screenshots/break-history-30d-dark.zh-CN.png" width="48%" alt="深色 30 天日历，按日期显示休息与跳过次数，以及所选日期的记录"></a>
+</p>
+
+<p align="center"><sub>左为七天柱状图，右为 30 天日历。实机截图使用示例数据，点击可放大。</sub></p>
+
+在全屏提醒中点「我刚休息过」，即可记一次休息并开始下一轮工作计时。按钮仅在允许跳过休息且未开启严格模式时显示。
+
 ## 休息主题
 
 九种画面，留给不同心情的休息。在“设置 → 休息界面”选择主题、提示语和声音；通过底部的“全屏预览”体验动态效果，不影响工作计时。
@@ -118,6 +131,8 @@ flowchart TD
 
 **锁屏或睡眠时，短休息倒计时暂停。** 返回时，若锁屏或睡眠的持续时间达到本周期的自动休息设定时长，则算完成休息，开始新的工作周期；未达到或已关闭识别，则继续锁屏前剩余的短休息时间。
 
+休息记录另有 **2 小时**的统计上限。锁屏或睡眠达到自动休息门槛、且离开不足 2 小时，返回时会记一次，跨午夜则记在返回当天。离开满 2 小时（例如整夜睡眠），返回时仍按上述规则计时，休息次数不增加。
+
 <details>
 <summary><strong>查看锁屏 1 分钟的例子与无操作说明</strong></summary>
 
@@ -208,6 +223,7 @@ Breather 尚未使用 Apple Developer ID 签名，也未通过 Apple 公证。�
 
 | 版本 | 主要更新 |
 | --- | --- |
+| [0.7.0](https://github.com/M3tar/Breather/releases/tag/v0.7.0) | 新增休息记录和「我刚休息过」，升级后可在设置侧栏查看本版更新。修复长时间休息时雨滴停住、小恐龙提前停步的问题，并改进全屏休息的淡入效果。 |
 | [0.6.0](https://github.com/M3tar/Breather/releases/tag/v0.6.0) | 新增运行日志，支持导出和清除；可单独恢复“计划”“菜单栏”或“休息界面”的默认设置。自动休息支持秒级配置，相关设置统一生效；更新检查增加备用清单，改进主题预览、云海列车调速与操作反馈。 |
 | [0.5.0](https://github.com/M3tar/Breather/releases/tag/v0.5.0) | 三种界面语言、独立菜单栏设置页；改进休息识别与通知提示，降低后台 CPU 占用，补充 Homebrew 安装说明。 |
 | [0.4.0](https://github.com/M3tar/Breather/releases/tag/v0.4.0) | 后台检查更新，在菜单栏与设置中轻量提示；主题卡片增加动态标记。 |
@@ -253,10 +269,10 @@ xcodebuild \
 生成压缩的发布 DMG：
 
 ```sh
-./scripts/build-dmg.sh 0.6.0
+./scripts/build-dmg.sh 0.7.0
 ```
 
-安装包会写入 `dist/Breather-0.6.0.dmg`。如果开发机积累了旧的发布版注册记录，可以检查并修复 LaunchServices：
+安装包会写入 `dist/Breather-0.7.0.dmg`。如果开发机积累了旧的发布版注册记录，可以检查并修复 LaunchServices：
 
 ```sh
 ./scripts/reset-local-release-registration.sh --dry-run
