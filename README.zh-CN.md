@@ -4,19 +4,85 @@
 
 <p align="center">
   <a href="README.md">English</a> / <a href="README.zh-CN.md"><strong>简体中文</strong></a>
-  <br><br>
+</p>
+
+<p align="center">
+  <a href="https://github.com/M3tar/Breather/releases/latest">
+    <img src="https://img.shields.io/github/v/release/M3tar/Breather?style=flat-square&color=2BA87C&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="最新版本">
+  </a>
+  <img src="https://img.shields.io/static/v1?label=macOS&message=15%2B%20%28Apple%20%E8%8A%AF%E7%89%87%20%2F%20Intel%29&color=475569&style=flat-square" alt="支持 macOS 15 及以上版本，Apple 芯片与 Intel Mac">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&message=MIT&color=475569&style=flat-square" alt="MIT 许可证">
+  </a>
+</p>
+
+<p align="center">
   <a href="https://github.com/M3tar/Breather/releases/latest"><strong>下载 Breather DMG</strong></a> / <a href="#使用-homebrew">Homebrew 安装</a> / <a href="#版本更新">版本更新</a>
 </p>
 
-我做了一个提醒自己停一停的 macOS 小工具。做东西时，我常常一坐就是很久；明明知道该休息，提醒弹出来，手还是会顺势把它划掉。
+---
+
+我做了一款 macOS 菜单栏久坐提醒工具。平时一忙起来，常常一晃就坐了好几个小时，时间一长眼睛和身体都吃不消。
 
 于是有了 Breather。它平时安静地待在菜单栏里；到时间了，就在每台显示器上给休息留一小段时间。站起来、喝口水、看看远处，回来再继续。
 
+**按场景浏览**　[工作时看计时](#工作节奏一眼看清) / [到点时休息](#休息主题) / [休息后看记录](#回看最近的休息)
+
+## ✨ 功能特色
+
+| 功能 | 体验亮点 |
+| --- | --- |
+| 🫧 **菜单栏轻量常驻** | 安静待在菜单栏，点开即看剩余时间，可随时暂停、定时恢复或立刻休息。 |
+| 🦖 **九种全屏休息主题** | 覆盖所有外接显示器，包含自然光影、雨雪风景、像素动画等 9 种画面，支持全屏预览及提示语、音效搭配。 |
+| 🔔 **休息前提前提醒** | 默认在休息前 20 秒发送系统通知，避免突然全屏打断手头的事；提前量可调整，也可以关闭。 |
+| ⏳ **按你的节奏休息** | 支持延后、跳过或开启严格模式，忙时不打断，连续错过时给出温和提示。 |
+| 💤 **离开自动计为休息** | 锁屏或睡眠达到设定时长（默认 5 分钟），回来直接开始新一轮工作计时；也可选无键鼠操作识别。 |
+| 📽️ **屏幕镜像自动暂停** | 通过 AirPlay 或有线连接镜像屏幕时自动暂停计时，避免演示途中弹出全屏提醒。 |
+| ⌨️ **全局快捷键** | 在其他应用里也能一键立即休息、暂停或继续计时、重新开始工作计时，或开关菜单栏浮窗。 |
+| 🗓️ **本机 30 天休息记录** | 用 7 天柱状图和 30 天日历回看休息、跳过与延后明细，数据仅保存在这台 Mac 上。 |
+| 🎨 **11 款配色与 9 款图标** | 提供 11 款浮窗配色和 9 款内置菜单栏图标，可按桌面风格与浅深色外观自由搭配。 |
+| 🔄 **静默检查正式版更新** | 后台自动检查正式版更新，有新版本时可在「关于」页直接前往 GitHub 下载。 |
+
 ![月夜山景上的 Breather 全屏休息倒计时](screenshots/rest-overlay-moon.jpg)
 
-## 工作节奏，一眼看清
+## 📦 下载与安装
 
-菜单栏弹窗集中展示当前阶段、剩余时间和下一步操作。你可以暂停、继续、重置计时，或立即休息；忙的时候，也可以延后或跳过休息。
+需要 **macOS 15 或更高版本**，通用 DMG 支持 Apple 芯片与 Intel Mac。
+
+### 使用 Homebrew
+
+```sh
+brew install --cask M3tar/tap/breather
+```
+
+安装后，从“应用程序”打开 Breather。更新使用：
+
+```sh
+brew update
+brew upgrade --cask M3tar/tap/breather
+```
+
+### 下载 DMG
+
+前往 [GitHub Releases](https://github.com/M3tar/Breather/releases/latest) 下载最新 DMG，打开后将 **Breather** 拖入 **Applications（应用程序）**，再从应用程序文件夹启动。
+
+> [!TIP]
+> **首次启动提示**：Breather 尚未使用 Apple Developer ID 签名，也未通过 Apple 公证，请仅从本项目的 GitHub Releases 或上述 Homebrew tap 安装。
+>
+> 如果 macOS 阻止首次启动，请先尝试打开一次 Breather，再前往 **系统设置 → 隐私与安全性 → 安全性**，点击 **仍要打开**。详情见 [Apple 的相关说明](https://support.apple.com/zh-cn/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac)。
+
+<details>
+<summary><strong>已有安装迁移、校验与自动更新说明</strong></summary>
+
+- **Homebrew 校验与迁移**：Homebrew 会下载原始 Release DMG 并核对校验值。从手动安装改用 Homebrew 时，请先退出应用、移出旧副本并保留备份。升级、迁移与卸载方法见 [tap 安装说明](https://github.com/M3tar/homebrew-tap#install)。
+- **自动检查更新**：应用只检查正式版更新，会在后台自动检查，也可以在“设置 → 关于”手动检查。0.6.0 起，GitHub API 请求失败时会尝试静态更新清单，仍需能够连接 GitHub。手动安装的用户，下载新 DMG 后替换应用即可。
+
+</details>
+
+<a id="工作节奏一眼看清"></a>
+## 🫧 工作节奏，一眼看清
+
+菜单栏浮窗集中展示当前阶段、剩余时间和下一步操作。你可以暂停、继续、重置计时，或立即休息；忙的时候，也可以延后或跳过休息。
 
 <p align="center">
   <a href="screenshots/timer-popover-running-jade.jpg"><img src="screenshots/timer-popover-running-jade.jpg" width="31%" alt="Breather 正在进行工作计时"></a>
@@ -26,9 +92,14 @@
 
 <p align="center"><sub>左：工作中　/　中：镜像暂停　/　右：手动暂停（点击图片查看原尺寸）</sub></p>
 
-## 回看最近的休息
+<a id="回看最近的休息"></a>
+## 🗓️ 回看最近的休息
 
-打开「设置 → 休息记录」，可以在七天柱状图里看到每天休息了几次、跳过了几次，也可以切到「最近 30 天」的日历。选中一天，就能查看每条记录的时间和来源。记录从升级到 0.7.0 后开始，只保存在这台 Mac 上，保留今天和之前 29 天。
+休息不是打卡任务，但偶尔回头看看，能知道最近是不是坐得太久。打开「设置 → 休息记录」即可查看：
+
+- **双视图回看**：在 7 天柱状图里看每天休息和跳过次数，或切到「最近 30 天」日历看整月节奏，选中任意一天可查看每条记录的时间与来源。
+- **延后痕迹一目了然**：7 天图和 30 天日历用“顺时针时钟”标记「全部延后」的日期；点开当天记录，能看到每轮休息延后了几次、累计延后多久。
+- **仅存本机**：休息记录自 0.7.0 起提供，只保存在这台 Mac 上，保留今天和之前 29 天。
 
 <p align="center">
   <a href="screenshots/break-history-7d-dark.zh-CN.png"><img src="screenshots/break-history-7d-dark.zh-CN.png" width="48%" alt="深色七天柱状图及 12 月 2 日的六条休息记录"></a>
@@ -37,11 +108,31 @@
 
 <p align="center"><sub>左为七天柱状图，右为 30 天日历。实机截图使用示例数据，点击可放大。</sub></p>
 
-在全屏提醒中点「我刚休息过」，即可记一次休息并开始下一轮工作计时。按钮仅在允许跳过休息且未开启严格模式时显示。
+<details>
+<summary><strong>查看「全部延后」在七天图和日历中的样子</strong></summary>
 
-## 休息主题
+<p align="center">
+  <a href="screenshots/break-history-snoozed-7d-dark.zh-CN.png"><img src="screenshots/break-history-snoozed-7d-dark.zh-CN.png" width="48%" alt="深色七天柱状图，并列展示无记录、全部跳过、全部延后和休息与跳过都有的日期"></a>
+  <a href="screenshots/break-history-snoozed-30d-dark.zh-CN.png"><img src="screenshots/break-history-snoozed-30d-dark.zh-CN.png" width="48%" alt="深色 30 天日历选中 12 月 3 日，当天七轮休息共延后 13 次"></a>
+</p>
 
-九种画面，留给不同心情的休息。在“设置 → 休息界面”选择主题、提示语和声音；通过底部的“全屏预览”体验动态效果，不影响工作计时。
+<p align="center"><sub>左为七天柱状图，右为 30 天日历。展示全部延后的 12 月 3 日。点击可放大。</sub></p>
+
+</details>
+
+如果提醒弹出前你刚刚离开活动过，在全屏提醒中点「我刚休息过」，即可直接记一次休息并开始下一轮工作计时（仅在允许跳过休息且未开启严格模式时显示）。
+
+<a id="休息主题"></a>
+## 🎨 九种全屏休息主题
+
+九种画面，留给不同心情的休息。在“设置 → 休息界面”选择主题、提示语和声音；通过底部的“全屏预览”随时体验动态效果，不影响当前工作计时。
+
+<p align="center">
+  <a href="screenshots/rest-pixel-roam-light-render.png"><img src="screenshots/rest-pixel-roam-light-render.png" width="48%" alt="像素漫游浅色休息界面的实际组件渲染"></a>
+  <a href="screenshots/rest-pixel-roam-dark-render.png"><img src="screenshots/rest-pixel-roam-dark-render.png" width="48%" alt="像素漫游深色休息界面的实际组件渲染"></a>
+</p>
+
+<p align="center"><sub>像素漫游的浅色与深色效果（实际组件渲染）。点击图片查看原尺寸。</sub></p>
 
 [![休息主题设置，展示九种主题与全屏预览入口](screenshots/rest-theme-picker.zh-CN.png)](screenshots/rest-theme-picker.zh-CN.png)
 
@@ -49,20 +140,13 @@
 
 做这些画面时，我把喜欢的日常也放了进去：游戏里的小恐龙、睡前的窗帘、夜里吹进来的风，还有一列想去远方的火车。
 
-### 从喜欢的东西开始
+### 🦖 从喜欢的东西开始
 
 **此刻留白：** 最早的一版，想做得简单、克制一点。里面也留着我喜欢《星露谷物语》时的心情：忙完以后，幸好还有一个地方可以歇一歇。
 
 **像素漫游：** 我一直喜欢 Chrome 那只小恐龙，于是把它调成绿色，放进了 Breather。它会自己漫步、跳过仙人掌，没有分数，也不会失败。
 
-<p align="center">
-  <a href="screenshots/rest-pixel-roam-light-render.png"><img src="screenshots/rest-pixel-roam-light-render.png" width="48%" alt="像素漫游浅色休息界面的实际组件渲染"></a>
-  <a href="screenshots/rest-pixel-roam-dark-render.png"><img src="screenshots/rest-pixel-roam-dark-render.png" width="48%" alt="像素漫游深色休息界面的实际组件渲染"></a>
-</p>
-
-<p align="center"><sub>左：浅色模式　/　右：深色模式（实际组件渲染，点击图片查看原尺寸）</sub></p>
-
-### 窗帘、月光与晚风
+### 🌙 窗帘、月光与晚风
 
 **幕间休息：** 某晚睡前拉窗帘时想到：窗帘的开合，很像舞台的开幕与谢幕。工作和休息，也可以有这样一个轻轻的转场。
 
@@ -77,7 +161,7 @@
 
 <p align="center"><sub>左：幕间休息　/　右：窗边叶影（点击图片查看原尺寸）</sub></p>
 
-### 雨声和落雪
+### 🌧️ 雨声和落雪
 
 **窗前听雨：** 有时休息，我会闭上眼睛。所以除了雨景，也加入持续的雨声；不用看屏幕，也能听着雨慢慢放松。
 
@@ -87,7 +171,7 @@
 
 <p align="center"><sub>雪落无声 / 全屏休息界面（点击图片查看原尺寸）</sub></p>
 
-### 去远方
+### 🚂 去远方
 
 **云海列车：** 列车从云海驶过，像动漫里的远行一样自由。愿我们一直保有一点出发的勇气，也一直年轻。
 
@@ -95,24 +179,31 @@
 
 <p align="center"><sub>云海列车 / 全屏休息界面（点击图片查看原尺寸）</sub></p>
 
-## 原生设置，保持安静
+## ⚙️ 原生设置，保持安静
 
-默认打开“计划”，把常用的工作与休息安排放在眼前。
+所有选项按使用频率整理，打开设置直接进入“计划”，常用安排一眼可见，不把界面堆满复杂开关：
 
-- **工作与休息：** 调整工作、短休息与自动休息配置，统一选择立即应用或下个周期生效；也可设置跳过与延后行为。
-- **休息前通知：** 默认提前 20 秒，也可以关闭；提前时间旁可查看系统通知状态。
-- **自动计为休息：** 默认识别锁屏或电脑睡眠，满 5 分钟后，返回时开始新的工作计时。时长支持按秒设置，也可选择识别无键鼠操作，或关闭识别。
-- **全局快捷键：** 在「通用」设置中可为立即休息、暂停或继续计时、重新开始工作计时、显示或隐藏菜单栏浮窗设置键位，四项默认均未设置。
-- **恢复默认：** “计划”“菜单栏”“休息界面”可分别恢复默认；确认前可查看将重置的设置，其他页面不受影响。
-- **语言与外观：** 支持简体中文、繁体中文、英文及跟随系统，切换后立即更新界面。
+- **周期改动整组生效**：工作、短休息与自动休息的改动统一由“立即应用”或“下个周期”控制，不会出现一半用旧规则、一半用新规则的情况。
+- **状态就地可见**：休息前通知旁可直接查看系统通知状态，自动休息支持按秒设置，四项全局快捷键在「通用」里按需配置（默认不占用任何键位）。
+- **按页独立恢复默认**：“计划”“菜单栏”“休息界面”可分别恢复默认；确认前会列出将重置的内容，其他页面不受影响。
+- **三语即时切换**：支持简体中文、繁体中文、英文及跟随系统，切换后立即更新界面，无需重启。
 
-[![Breather 0.6.0 计划设置，展示自动休息时长与修改生效时间](screenshots/settings-schedule.zh-CN.png)](screenshots/settings-schedule.zh-CN.png)
+[![Breather 计划设置，展示自动休息时长与修改生效时间](screenshots/settings-schedule.zh-CN.png)](screenshots/settings-schedule.zh-CN.png)
 
-<p align="center"><sub>0.6.0 自定义配置示例，部分修改将在下个周期生效（点击图片查看原尺寸）。</sub></p>
+<p align="center"><sub>自定义计划配置示例，部分修改将在下个周期生效（点击图片查看原尺寸）。</sub></p>
 
 ### 短休息与自动休息如何配合
 
-短休息时长决定休息界面的倒计时；自动休息时长决定锁屏、睡眠或无操作多久后，可以算作完成一次休息。两者可以不同，但自动休息时长不能更短。
+短休息时长控制全屏休息的倒计时；自动休息时长控制锁屏、睡眠或无操作持续多久后，才算作完成一次休息。核心规则只有三条：
+
+- **锁屏或睡眠会暂停短休息**：返回时，若锁屏或睡眠时间达到本周期的自动休息设定时长，则视为完成休息并开始新一轮工作计时；未达到或已关闭识别，则继续锁屏前剩余的短休息时间。
+- **自动时长不短于短休息，整组同步生效**：提高短休息时长时，已保存的自动休息时长会同步抬高；两者及识别方式的改动，统一按所选的“立即应用”或“下个周期”整组生效。
+- **休息记录有 2 小时统计上限**：锁屏或睡眠达到自动休息门槛且离开不足 2 小时，返回时记一次休息（跨午夜记在返回当天）；离开满 2 小时（如整夜睡眠），计时规则不变，但休息次数不增加。
+
+<details>
+<summary><strong>📐 查看规则流程图、锁屏 1 分钟示例与无操作说明</strong></summary>
+
+#### 1. 时长联动与生效时机
 
 ```mermaid
 flowchart TD
@@ -128,14 +219,9 @@ flowchart TD
     E -->|立即应用| NOW[整组应用新配置<br/>重新计算当前阶段倒计时]
 ```
 
-例如，本周期短休息 **60 秒**、自动休息 **120 秒**。将短休息改为 **180 秒**后，保存的自动时长也会提高到 **180 秒**。选择“下个周期”时，本周期仍按 **60 / 120 秒**执行，下个周期才按 **180 / 180 秒**执行。单独修改自动时长或识别方式，也遵循同一生效时间。
+例如，本周期短休息 **60 秒**、自动休息 **120 秒**。将短休息改为 **180 秒**后，已保存的自动时长也会提高到 **180 秒**。选择“下个周期”时，本周期仍按 **60 / 120 秒**执行，下个周期才按 **180 / 180 秒**执行。单独修改自动时长或识别方式，也遵循同一生效时间。
 
-**锁屏或睡眠时，短休息倒计时暂停。** 返回时，若锁屏或睡眠的持续时间达到本周期的自动休息设定时长，则算完成休息，开始新的工作周期；未达到或已关闭识别，则继续锁屏前剩余的短休息时间。
-
-休息记录另有 **2 小时**的统计上限。锁屏或睡眠达到自动休息门槛、且离开不足 2 小时，返回时会记一次，跨午夜则记在返回当天。离开满 2 小时（例如整夜睡眠），返回时仍按上述规则计时，休息次数不增加。
-
-<details>
-<summary><strong>查看锁屏 1 分钟的例子与无操作说明</strong></summary>
+#### 2. 锁屏 1 分钟示例
 
 例如，短休息还剩 **20 秒**时锁屏，**1 分钟（60 秒）**后回来。这一分钟里，短休息倒计时一直暂停，因此剩余时间仍是 20 秒。解锁后，再根据本周期的自动休息配置决定是否算完成休息：
 
@@ -154,7 +240,9 @@ flowchart TD
 
 这里的 **120 秒**是“锁屏多久才能算完成休息”的门槛。锁屏只持续了 60 秒，尚未达标，所以继续之前暂停的 20 秒短休息。
 
-**选择“无操作”时：** 短休息结束后会正常开始工作计时。若持续没有键鼠操作，累计时间达到设定时长（含短休息期间），会被视为完成休息，并等待下次操作后开始新的工作计时。
+#### 3. 选择“包含无操作”识别方式时
+
+短休息结束后会正常开始工作计时。若持续没有键盘或鼠标操作，累计无操作时间达到设定时长（含短休息期间），会被视为完成休息，并等待下次键鼠操作后开始新的工作计时。
 
 阅读或看视频时，可能长时间不操作键盘或鼠标，因此也会触发自动休息识别。若不希望如此，可选择“锁屏或睡眠”。
 
@@ -164,7 +252,7 @@ flowchart TD
 
 ### 主题色与菜单栏图标
 
-有时换一种颜色，也能换一种心情。在“设置 → 菜单栏”选择弹窗主题色与图标，挑一个看着舒服的就好。
+在“设置 → 菜单栏”挑选弹窗主题色与内置图标，按你的桌面和浅深色习惯搭配即可。
 
 <p align="center">
   <a href="screenshots/settings-theme-picker.jpg"><img src="screenshots/settings-theme-picker.jpg" width="48%" alt="菜单栏弹窗主题色选项"></a>
@@ -173,57 +261,26 @@ flowchart TD
 
 <p align="center"><sub>左：弹窗主题色　/　右：菜单栏图标（点击图片查看原尺寸）</sub></p>
 
-## 下载与安装
+## 📌 已知限制
 
-需要 **macOS 15 或更高版本**，通用 DMG 支持 Apple 芯片与 Intel Mac。
+- **会议软件共享暂不支持自动识别**：自动暂停支持 AirPlay 和有线连接的同画面镜像，扩展桌面除外。腾讯会议、飞书、Zoom、Microsoft Teams 等软件共享屏幕时，请手动暂停 Breather，也可以设置自动恢复时间。
+- **桌面通知由系统控制**：如果没有看到提前提醒，可在“设置 → 通用”检查授权与桌面提醒状态。
+- **显示器插拔可能短暂停顿**：这仍是后续性能观察项。
 
-### 使用 Homebrew
+## 💌 反馈与日志
 
-```sh
-brew install --cask M3tar/tap/breather
-```
+哪里用着顺手，或者哪里打扰了你，都欢迎通过“设置 → 关于”中的邮件或 [GitHub Issues](https://github.com/M3tar/Breather/issues) 告诉我。
 
-安装后，从“应用程序”打开 Breather。更新使用：
+遇到计时异常时，可在“设置 → 关于 → 反馈”的“运行日志”一行导出日志并选择保存位置。日志默认开启，仅保存在本机，最多占用 20 MB（达到上限后自动滚动清理旧记录），绝不自动上传；你也可以随时关闭或清除日志，已导出的文件不受影响。
 
-```sh
-brew update
-brew upgrade --cask M3tar/tap/breather
-```
-
-Homebrew 下载原始 Release DMG 并核对校验值。升级、迁移与卸载方法见 [tap 安装说明](https://github.com/M3tar/homebrew-tap#install)。
-
-### 下载 DMG
-
-前往 [GitHub Releases](https://github.com/M3tar/Breather/releases/latest) 下载最新 DMG，打开后将 **Breather** 拖入 **Applications（应用程序）**，再从应用程序文件夹启动。
-
-应用只检查正式版更新，会在后台自动检查，也可以在“设置 → 关于”手动检查。0.6.0 起，GitHub API 请求失败时会尝试静态更新清单，仍需能够连接 GitHub。手动安装的用户，下载新 DMG 后替换应用即可。
-
-### 首次启动与已有安装
-
-Breather 尚未使用 Apple Developer ID 签名，也未通过 Apple 公证。请从本项目的 GitHub Releases 或上述 Homebrew tap 安装。
-
-如果 macOS 阻止首次启动，请先尝试打开一次 Breather，再进入 **系统设置 → 隐私与安全性 → 安全性**，点击 **仍要打开**。详情见 [Apple 的相关说明](https://support.apple.com/zh-cn/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac)。
-
-从手动安装改用 Homebrew 时，请先退出应用、移出旧副本并保留备份。迁移与卸载方法见 [tap 安装说明](https://github.com/M3tar/homebrew-tap)。
-
-## 已知限制
-
-- **会议软件共享暂不支持自动识别。** 自动暂停支持 AirPlay 和有线连接的同画面镜像，扩展桌面除外。腾讯会议、飞书、Zoom、Microsoft Teams 等软件共享屏幕时，请手动暂停 Breather，也可以设置自动恢复。
-- **桌面通知由系统控制。** 如果没有看到提醒，可在“设置 → 通用”检查授权与桌面提醒状态。
-- **显示器插拔可能短暂停顿。** 这仍是后续性能观察项。
-
-## 反馈
-
-哪里让你觉得舒服，或者哪里打扰了你，都欢迎通过“设置 → 关于”中的邮件或 [GitHub Issues](https://github.com/M3tar/Breather/issues)告诉我。
-
-遇到计时异常时，可在“设置 → 关于 → 反馈”的“运行日志”一行导出日志，并选择保存位置。日志默认开启，仅保存在本机，最多占用 20 MB，达到上限后滚动清理旧记录，不会自动上传。你也可以关闭或清除日志；清除不会影响已导出的文件。
-
-## 版本更新
+<a id="版本更新"></a>
+## 📝 版本更新
 
 每版主要变化如下，点击版本号查看完整更新与下载。
 
 | 版本 | 主要更新 |
 | --- | --- |
+| [0.8.0](https://github.com/M3tar/Breather/releases/tag/v0.8.0) | 7 天图和 30 天日历用“顺时针时钟”标记「全部延后」的日期。休息明细显示延后次数、累计延后时间和超时后的补休情况。「通用」支持自定义全局快捷键，设置侧栏改用单色图标。 |
 | [0.7.0](https://github.com/M3tar/Breather/releases/tag/v0.7.0) | 新增休息记录和「我刚休息过」，升级后可在设置侧栏查看本版更新。修复长时间休息时雨滴停住、小恐龙提前停步的问题，并改进全屏休息的淡入效果。 |
 | [0.6.0](https://github.com/M3tar/Breather/releases/tag/v0.6.0) | 新增运行日志，支持导出和清除；可单独恢复“计划”“菜单栏”或“休息界面”的默认设置。自动休息支持秒级配置，相关设置统一生效；更新检查增加备用清单，改进主题预览、云海列车调速与操作反馈。 |
 | [0.5.0](https://github.com/M3tar/Breather/releases/tag/v0.5.0) | 三种界面语言、独立菜单栏设置页；改进休息识别与通知提示，降低后台 CPU 占用，补充 Homebrew 安装说明。 |
@@ -232,7 +289,9 @@ Breather 尚未使用 Apple Developer ID 签名，也未通过 Apple 公证。�
 | [0.2.0](https://github.com/M3tar/Breather/releases/tag/v0.2.0) | 原生设置重构、镜像保护，以及暂停、通知与规则生效体验改进。 |
 | [0.1.0](https://github.com/M3tar/Breather/releases/tag/v0.1.0) | 首个公开预览版，包含计时与全屏休息体验。 |
 
-## 从源码构建
+## 🛠️ 从源码构建
+
+需要 **macOS 15+** 与 **Xcode 16+（Swift 6.0+）**。
 
 克隆仓库并打开 `Breather.xcodeproj`，在 Xcode 中选择 **Breather** Scheme，然后按 `Command + R`：
 
@@ -270,10 +329,10 @@ xcodebuild \
 生成压缩的发布 DMG：
 
 ```sh
-./scripts/build-dmg.sh 0.7.0
+./scripts/build-dmg.sh 0.8.0
 ```
 
-安装包会写入 `dist/Breather-0.7.0.dmg`。如果开发机积累了旧的发布版注册记录，可以检查并修复 LaunchServices：
+安装包会写入 `dist/Breather-0.8.0.dmg`。如果开发机积累了旧的发布版注册记录，可以检查并修复 LaunchServices：
 
 ```sh
 ./scripts/reset-local-release-registration.sh --dry-run
@@ -284,7 +343,7 @@ xcodebuild \
 
 </details>
 
-## 许可证
+## 📄 许可证
 
 Breather 源代码采用 [MIT License](LICENSE) 开源。Breather 原创图标由 M3tar 绘制；内置声音与背景图片的版权归各自权利人所有，这些素材不适用于源代码所采用的许可证。
 

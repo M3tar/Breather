@@ -4,17 +4,83 @@
 
 <p align="center">
   <a href="README.md"><strong>English</strong></a> / <a href="README.zh-CN.md">简体中文</a>
-  <br><br>
+</p>
+
+<p align="center">
+  <a href="https://github.com/M3tar/Breather/releases/latest">
+    <img src="https://img.shields.io/github/v/release/M3tar/Breather?style=flat-square&color=2BA87C&label=release" alt="Latest release">
+  </a>
+  <img src="https://img.shields.io/static/v1?label=macOS&message=15%2B%20%28Apple%20Silicon%20%26%20Intel%29&color=475569&style=flat-square" alt="Requires macOS 15 or later on Apple silicon and Intel Macs">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/static/v1?label=license&message=MIT&color=475569&style=flat-square" alt="MIT License">
+  </a>
+</p>
+
+<p align="center">
   <a href="https://github.com/M3tar/Breather/releases/latest"><strong>Download Breather DMG</strong></a> / <a href="#install-with-homebrew">Install with Homebrew</a> / <a href="#release-history">Release history</a>
 </p>
 
-I made Breather to remind myself to pause. When I am making something, I can sit for hours. I know I should rest, yet it is easy to dismiss another reminder without thinking.
+---
 
-So Breather stays quietly in the macOS menu bar. When it is time for a break, it gives every connected display a little space to slow down. Stand up, drink some water, look into the distance, and come back when you are ready.
+I built a macOS menu bar break reminder for long hours at the desk. Once I get busy, hours go by before I know it, and over time it wears on my eyes and body.
+
+So Breather stays quietly in the menu bar. When it is time for a break, it gives every connected display a little space to slow down. Stand up, drink some water, look into the distance, and come back when you are ready.
+
+**Explore by moment**　[While you work](#see-your-rhythm-at-a-glance) / [When a break starts](#rest-themes) / [After a break](#look-back-at-your-breaks)
+
+## ✨ Highlights
+
+| Feature | What you get |
+| --- | --- |
+| 🫧 **Quiet menu bar timer** | Stays out of your way in the menu bar. Check time left, pause with an optional resume time, or start a break right away. |
+| 🦖 **Nine full-screen break themes** | Covers every connected display with nine scenes—landscapes, light and weather, and playful pixel art—with full-screen preview, prompts, and sound. |
+| 🔔 **Advance reminders** | Sends a heads-up 20 seconds before a break by default so the full-screen overlay never catches you mid-thought. Adjust the lead time or turn it off. |
+| ⏳ **Flexible break pacing** | Snooze, skip, or turn on strict mode. Stay in flow when it counts, with a gentle nudge if you miss several breaks in a row. |
+| 💤 **Automatic break recognition** | Lock your Mac or put it to sleep for the set duration (5 minutes by default) to start a fresh work timer when you return, with optional inactivity detection. |
+| 📽️ **Pause during screen mirroring** | Automatically pauses the timer during AirPlay or wired display mirroring so a full-screen reminder never interrupts your presentation. |
+| ⌨️ **Global shortcuts** | Start a break, pause or resume, restart the work timer, or toggle the menu bar popover from any app. |
+| 🗓️ **Private 30-day break history** | Review breaks, skips, and snooze details in a 7-day chart or 30-day calendar—stored only on this Mac. |
+| 🎨 **11 palettes & 9 icons** | Pick from 11 popover color palettes and 9 built-in menu bar icons to match your desktop in light or dark mode. |
+| 🔄 **Quiet release checks** | Automatically checks for stable releases in the background. When a new version is out, jump straight to the GitHub download page from About. |
 
 ![A Moment of Quiet full-screen break over a pixel-art mountain landscape](screenshots/rest-overlay-classic.en.png)
 
-## See your rhythm at a glance
+## 📦 Download and install
+
+Requires **macOS 15 or later**. The universal DMG supports both Apple silicon and Intel Macs.
+
+### Install with Homebrew
+
+```sh
+brew install --cask M3tar/tap/breather
+```
+
+Then open Breather from Applications. To update:
+
+```sh
+brew update
+brew upgrade --cask M3tar/tap/breather
+```
+
+### Download the DMG
+
+Download the latest DMG from [GitHub Releases](https://github.com/M3tar/Breather/releases/latest), open it, and drag **Breather** into **Applications**. Launch it from Applications.
+
+> [!TIP]
+> **First launch:** Breather is not yet signed with an Apple Developer ID or notarized by Apple. Install only from this project's GitHub Releases or the Homebrew tap above.
+>
+> If macOS blocks the first launch, try opening Breather once, then go to **System Settings → Privacy & Security → Security** and choose **Open Anyway**. See [Apple's guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) for details.
+
+<details>
+<summary><strong>Migration, checksums, and update checks</strong></summary>
+
+- **Homebrew verification and migration:** Homebrew downloads the original Release DMG and verifies its checksum. To switch from a manual installation to Homebrew, quit Breather, move the existing copy out of Applications, and keep it as a backup. See the [tap instructions](https://github.com/M3tar/homebrew-tap#install) for upgrades, migration, and uninstallation.
+- **Automatic update checks:** Breather checks for stable releases in the background, and you can also check manually in **Settings → About**. Starting with 0.6.0, failed GitHub API requests fall back to a static update manifest (both sources require access to GitHub). For a manual installation, download the new DMG and replace the app.
+
+</details>
+
+<a id="see-your-rhythm-at-a-glance"></a>
+## 🫧 See your rhythm at a glance
 
 The menu bar popover keeps the current stage, remaining time, and next action together. Pause, resume, reset the timer, or start a break right away. When you are busy, you can snooze or skip a break.
 
@@ -26,9 +92,14 @@ The menu bar popover keeps the current stage, remaining time, and next action to
 
 <p align="center"><sub>Left: working / Center: mirroring pause / Right: manual pause<br>Click an image to view full size.</sub></p>
 
-## Look back at your breaks
+<a id="look-back-at-your-breaks"></a>
+## 🗓️ Look back at your breaks
 
-Open **Settings → Break history** to see how many breaks you took or skipped each day in the seven-day chart. Switch to **Last 30 days** for a calendar view. Select a day in either view to see the time and source of each entry. History starts when you upgrade to 0.7.0. Breather keeps today and the previous 29 days on this Mac only.
+Rest is not a streak to chase, but glancing back makes it easy to spot days you barely stepped away. Open **Settings → Break history** to review your pace:
+
+- **Two views:** Check daily breaks and skips in the seven-day chart, or switch to **Last 30 days** for a monthly calendar. Select any day to see the time and source of each entry.
+- **Clear snooze details:** A clock with a clockwise arrow marks days when every break was snoozed. Open a day to see how many times each break was snoozed and for how long.
+- **On this Mac only:** Available since 0.7.0, break history stays completely local and keeps today plus the previous 29 days.
 
 <p align="center">
   <a href="screenshots/break-history-7d.en.png"><img src="screenshots/break-history-7d.en.png" width="48%" alt="Seven-day chart showing 23 breaks taken and 6 skipped"></a>
@@ -37,11 +108,31 @@ Open **Settings → Break history** to see how many breaks you took or skipped e
 
 <p align="center"><sub>Seven-day chart (left) and 30-day calendar (right). Mac screenshots with sample data. Click either image to enlarge.</sub></p>
 
-In the full-screen reminder, choose **I just took a break** to log a break and start your next work timer. The button appears only when skipping is allowed and strict mode is off.
+<details>
+<summary><strong>See an all-snoozed day in the chart and calendar</strong></summary>
 
-## Rest themes
+<p align="center">
+  <a href="screenshots/break-history-snoozed-7d.en.png"><img src="screenshots/break-history-snoozed-7d.en.png" width="48%" alt="Seven-day chart comparing days with no records, all skips, all snoozes, and mixed outcomes"></a>
+  <a href="screenshots/break-history-snoozed-30d.en.png"><img src="screenshots/break-history-snoozed-30d.en.png" width="48%" alt="30-day calendar with December 3 selected, showing 13 snoozes across seven rounds"></a>
+</p>
 
-Nine scenes for different kinds of pauses. Choose a theme, prompts, and sounds in **Settings → Break screen**. Use **Full-screen preview** at the bottom to experience the animation without affecting your work timer.
+<p align="center"><sub>Seven-day chart (left) and 30-day calendar (right). Both show December 3, when every break was snoozed. Click either image to enlarge.</sub></p>
+
+</details>
+
+Already stepped away right before a reminder appears? Choose **I just took a break** on the full-screen overlay to log the break and start your next work timer (shown only when skipping is allowed and strict mode is off).
+
+<a id="rest-themes"></a>
+## 🎨 Nine full-screen rest themes
+
+Nine scenes for different kinds of pauses. Choose a theme, prompts, and sounds in **Settings → Break screen**. Use **Full-screen preview** at the bottom to experience the animation at any time without affecting your work timer.
+
+<p align="center">
+  <a href="screenshots/rest-pixel-stroll-light.en.png"><img src="screenshots/rest-pixel-stroll-light.en.png" width="48%" alt="Pixel Stroll full-screen break in light appearance"></a>
+  <a href="screenshots/rest-pixel-stroll-dark.en.png"><img src="screenshots/rest-pixel-stroll-dark.en.png" width="48%" alt="Pixel Stroll full-screen break in dark appearance"></a>
+</p>
+
+<p align="center"><sub>Pixel Stroll in light and dark appearances. Click either image to enlarge.</sub></p>
 
 [![Rest-theme settings with nine themes and a full-screen preview action](screenshots/rest-theme-picker.en.png)](screenshots/rest-theme-picker.en.png)
 
@@ -49,20 +140,13 @@ Nine scenes for different kinds of pauses. Choose a theme, prompts, and sounds i
 
 I put little things I love into these scenes: a game dinosaur, curtains before bed, a breeze through an open window, and a train heading somewhere far away.
 
-### Starting with things I love
+### 🦖 Starting with things I love
 
 **A Moment of Quiet:** The first design was meant to be simple and restrained. It holds some of the comfort I find in Stardew Valley: after a busy day, there is still somewhere to rest.
 
 **Pixel Stroll:** I have always liked Chrome's little dinosaur, so I made it green and gave it a home in Breather. It strolls and hops over cacti on its own, with no score and no way to fail.
 
-<p align="center">
-  <a href="screenshots/rest-pixel-stroll-light.en.png"><img src="screenshots/rest-pixel-stroll-light.en.png" width="48%" alt="Pixel Stroll full-screen break in light appearance"></a>
-  <a href="screenshots/rest-pixel-stroll-dark.en.png"><img src="screenshots/rest-pixel-stroll-dark.en.png" width="48%" alt="Pixel Stroll full-screen break in dark appearance"></a>
-</p>
-
-<p align="center"><sub>Left: light mode / Right: dark mode (click an image to view full size)</sub></p>
-
-### Curtains, moonlight, and a breeze
+### 🌙 Curtains, moonlight, and a breeze
 
 **Intermission:** Closing the curtains before bed reminded me of a stage opening and closing. It felt like a gentle transition between work and rest.
 
@@ -77,7 +161,7 @@ I put little things I love into these scenes: a game dinosaur, curtains before b
 
 <p align="center"><sub>Left: Intermission / Right: Window Shadows (click an image to view full size)</sub></p>
 
-### Rain and snowfall
+### 🌧️ Rain and snowfall
 
 **Rain at the Window:** I sometimes close my eyes during a break, so I added a continuous rain sound alongside the view. I can listen and slowly relax without looking at the screen.
 
@@ -87,7 +171,7 @@ I put little things I love into these scenes: a game dinosaur, curtains before b
 
 <p align="center"><sub>Quiet Snowfall / Full-screen break (click to view full size)</sub></p>
 
-### Somewhere far away
+### 🚂 Somewhere far away
 
 **Cloudbound Train:** A train crossing a sea of clouds feels as free as a journey in an animated film. I hope we keep a little courage to set out, and stay young at heart.
 
@@ -95,24 +179,31 @@ I put little things I love into these scenes: a game dinosaur, curtains before b
 
 <p align="center"><sub>Cloudbound Train / Full-screen break (click to view full size)</sub></p>
 
-## Native settings, kept calm
+## ⚙️ Native settings, kept calm
 
-Settings opens to **Schedule**, keeping everyday work and break choices close at hand.
+Settings opens directly to **Schedule**, keeping everyday timing choices close at hand without clutter:
 
-- **Work and breaks:** Configure work, short breaks, and automatic breaks, with one choice for when those changes take effect. Set skip and snooze behavior too.
-- **Advance reminder:** Enabled by default, 20 seconds before a break. You can turn it off and check notification status beside the advance time.
-- **Automatic breaks:** By default, locking your Mac or putting it to sleep for at least 5 minutes starts a fresh work timer when you return. Set the duration in seconds, include keyboard and mouse inactivity, or turn recognition off.
-- **Global shortcuts:** In General settings, assign keys to start a break, pause or resume, restart the work timer, or show and hide the menu bar popover. All four start unassigned.
-- **Restore defaults:** Reset Schedule, Menu bar, or Break screen settings separately. Review what will change before confirming; other pages keep their settings.
-- **Language and appearance:** Use Simplified Chinese, Traditional Chinese, English, or your system language. Language changes take effect immediately.
+- **One timing rule for related changes:** Adjustments to work, short breaks, and automatic breaks apply together—either **Apply now** or **Next session**—so a running cycle never mixes old and new rules.
+- **Status right where you need it:** Check notification permission beside the advance notice time, tune automatic break duration in seconds, and assign any of the four global shortcuts in **General** (all four start unassigned).
+- **Restore defaults per page:** Reset **Schedule**, **Menu bar**, or **Break screen** independently. Review every change before confirming; other pages stay untouched.
+- **Instant language switching:** Switch between Simplified Chinese, Traditional Chinese, English, or your system language with immediate effect.
 
 [![Schedule settings with advance reminders, automatic breaks, and break actions](screenshots/settings-schedule.en.png)](screenshots/settings-schedule.en.png)
 
-<p align="center"><sub>0.6.0 custom configuration with changes saved for the next session (click to view full size)</sub></p>
+<p align="center"><sub>Custom schedule configuration with changes saved for the next session (click to view full size)</sub></p>
 
 ### How short breaks and automatic breaks work together
 
-The short break duration controls the break-screen countdown. The automatic break duration sets how long your Mac must be locked, asleep, or inactive to count as a completed break. These durations can differ, but the automatic duration cannot be shorter.
+The short break duration controls the break-screen countdown. The automatic break duration sets how long your Mac must be locked, asleep, or inactive to count as a completed break. Three rules cover how they interact:
+
+- **Locking or sleeping pauses a short break:** On return, if the time spent locked or asleep reaches the automatic duration active for this session, the break counts as complete and a new work session starts. Otherwise, or if recognition is off, the remaining short break time resumes.
+- **Automatic duration is never shorter, and changes apply together:** Raising the short break duration also raises the saved automatic duration. Changes to either duration or to the recognition mode follow the same **Apply now** or **Next session** setting as a group.
+- **Break history has a two-hour limit:** If your Mac was locked or asleep long enough to meet the threshold and you were away for less than two hours, Breather logs one break on the day you return (even across midnight). After two hours or more away, such as overnight, the timer rules still apply while your break count stays unchanged.
+
+<details>
+<summary><strong>📐 See flowcharts, a one-minute lock example, and how inactivity works</strong></summary>
+
+#### 1. Duration rules and when changes take effect
 
 ```mermaid
 flowchart TD
@@ -130,12 +221,7 @@ flowchart TD
 
 For example, the current session uses a **60-second** short break and a **120-second** automatic duration. Raising the short break to **180 seconds** also raises the saved automatic duration to **180 seconds**. With **Next session** selected, the current session keeps **60 / 120 seconds**; the next uses **180 / 180 seconds**. Changes to just the automatic duration or recognition mode follow the same rule.
 
-**Locking your Mac or putting it to sleep pauses the short break countdown.** On return, if the time spent locked or asleep reaches the automatic duration active for this session, the break counts as complete and a new work session starts. Otherwise, or if recognition is off, the remaining short break time resumes.
-
-Break history has a separate **two-hour limit**. If your Mac was locked or asleep long enough to meet the automatic break threshold and you were away for less than two hours, Breather adds one entry on the day you return, even if you left before midnight. After two hours or more away, such as overnight, the same timer rules apply and your break count stays the same.
-
-<details>
-<summary><strong>See a one-minute lock example and how inactivity works</strong></summary>
+#### 2. One-minute lock example
 
 For example, lock your Mac with **20 seconds** left in a short break and return after **one minute (60 seconds)**. The break countdown stays paused throughout that minute, so it still has 20 seconds left. On unlock, the current session’s automatic break settings determine whether the break counts as complete:
 
@@ -154,7 +240,9 @@ flowchart TD
 
 The **120-second** setting is how long your Mac must stay locked to count as a completed break. Only 60 seconds have passed, so the threshold has not been met and the paused 20-second break resumes.
 
-**When inactivity is included:** Work timing starts normally after a short break. If you continue without keyboard or mouse input and the total time without input reaches the set duration (including time during the short break), this counts as a completed break. Breather then waits for your next input before starting a new work session.
+#### 3. When inactivity is included
+
+Work timing starts normally after a short break. If you continue without keyboard or mouse input and the total time without input reaches the set duration (including time during the short break), this counts as a completed break. Breather then waits for your next input before starting a new work session.
 
 When reading or watching a video, you may go a long time without using the keyboard or mouse, which can also trigger automatic break recognition. Choose **Locked or asleep** if you want to avoid this.
 
@@ -164,7 +252,7 @@ These examples assume no other pause reason is active. A manual pause or screen 
 
 ### Colors and menu bar icons
 
-Sometimes a different color can change the mood. Choose a popover color and icon in **Settings → Menu bar** that feel comfortable to keep in the corner of your screen.
+Choose a popover palette and menu bar icon in **Settings → Menu bar** to match your desktop in light or dark mode.
 
 <p align="center">
   <a href="screenshots/settings-theme-picker.en.png"><img src="screenshots/settings-theme-picker.en.png" width="48%" alt="Menu bar popover color choices"></a>
@@ -173,57 +261,26 @@ Sometimes a different color can change the mood. Choose a popover color and icon
 
 <p align="center"><sub>Left: popover colors / Right: menu bar icons (click an image to view full size)</sub></p>
 
-## Download and install
+## 📌 Known limits
 
-Requires **macOS 15 or later**. The universal DMG supports both Apple silicon and Intel Macs.
+- **Screen sharing inside meeting apps is not detected automatically:** Automatic pausing supports AirPlay and wired display mirroring, excluding extended desktops. When sharing through Tencent Meeting, Feishu, Zoom, Microsoft Teams, or similar software, pause Breather manually; you can also set a resume time.
+- **macOS controls desktop notifications:** If a reminder does not appear, check permission and desktop-alert status in **Settings → General**.
+- **Connecting or disconnecting a display may cause a brief hitch:** This remains a performance observation for follow-up.
 
-### Install with Homebrew
-
-```sh
-brew install --cask M3tar/tap/breather
-```
-
-Then open Breather from Applications. To update:
-
-```sh
-brew update
-brew upgrade --cask M3tar/tap/breather
-```
-
-Homebrew downloads the original Release DMG and checks its checksum. See the [tap instructions](https://github.com/M3tar/homebrew-tap#install) for upgrades, migration, and uninstallation.
-
-### Download the DMG
-
-Download the latest DMG from [GitHub Releases](https://github.com/M3tar/Breather/releases/latest), open it, and drag **Breather** into **Applications**. Launch it from Applications.
-
-Breather checks for stable releases in the background. You can also check manually in **Settings → About**. Starting with 0.6.0, failed GitHub API requests fall back to a static update manifest. Both sources require access to GitHub. For a manual installation, download the new DMG and replace the app.
-
-### First launch and existing installations
-
-Breather is not yet signed with an Apple Developer ID or notarized by Apple. Install from this project's GitHub Releases or the Homebrew tap above.
-
-If macOS blocks the first launch, try opening Breather once, then go to **System Settings → Privacy & Security → Security** and choose **Open Anyway**. See [Apple's guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) for details.
-
-To switch from a manual installation to Homebrew, quit Breather, move the existing copy out of Applications, and keep it as a backup. See the [tap instructions](https://github.com/M3tar/homebrew-tap) for migration and uninstallation.
-
-## Known limits
-
-- **Screen sharing inside meeting apps is not detected automatically.** Automatic pausing supports AirPlay and wired display mirroring, excluding extended desktops. When sharing through Tencent Meeting, Feishu, Zoom, Microsoft Teams, or similar software, pause Breather manually; you can also set a resume time.
-- **macOS controls desktop notifications.** If a reminder does not appear, check permission and desktop-alert status in **Settings → General**.
-- **Connecting or disconnecting a display may cause a brief hitch.** This remains a performance observation for follow-up.
-
-## Feedback
+## 💌 Feedback and logs
 
 If something feels good—or gets in your way—I would love to hear about it through the email link in **Settings → About** or [GitHub Issues](https://github.com/M3tar/Breather/issues).
 
-For timer issues, export logs from **Settings → About → Feedback → Runtime logs**, then choose where to save them. Logging is on by default, stays on your Mac, and uses up to 20 MB, removing older records as needed. Logs are never uploaded automatically. You can turn logging off or clear stored logs; exported files are unaffected.
+For timer issues, export logs from **Settings → About → Feedback → Runtime logs** and choose where to save them. Logging is on by default, stays strictly on your Mac, and uses up to 20 MB (rotating older records automatically). Logs are never uploaded automatically; you can turn logging off or clear stored logs at any time without affecting exported files.
 
-## Release history
+<a id="release-history"></a>
+## 📝 Release history
 
 Each row covers the main changes. Follow a version link for full release notes and downloads.
 
 | Version | Main changes |
 | --- | --- |
+| [0.8.0](https://github.com/M3tar/Breather/releases/tag/v0.8.0) | The 7-day chart and 30-day calendar mark days when every break was snoozed. Break details show snooze counts, total snooze time, and whether a timed-out break was taken later. Adds customizable global shortcuts and monochrome settings sidebar icons. |
 | [0.7.0](https://github.com/M3tar/Breather/releases/tag/v0.7.0) | Adds break history, **I just took a break**, and a summary of what’s new in the Settings sidebar after an upgrade. Fixes rain freezing during long breaks and the Pixel Stroll dinosaur stopping early. Full-screen breaks now fade in more smoothly. |
 | [0.6.0](https://github.com/M3tar/Breather/releases/tag/v0.6.0) | Export and clear runtime logs; restore default settings for Schedule, Menu bar, or Break screen separately. Set automatic breaks in seconds and apply related settings together. Adds an update-check fallback, clearer theme previews, separate train animation speeds, and improved action feedback. |
 | [0.5.0](https://github.com/M3tar/Breather/releases/tag/v0.5.0) | Three interface languages, dedicated Menu bar settings, improved break recognition and notifications, lower background CPU use, and Homebrew installation guidance. |
@@ -232,7 +289,9 @@ Each row covers the main changes. Follow a version link for full release notes a
 | [0.2.0](https://github.com/M3tar/Breather/releases/tag/v0.2.0) | Native settings redesign, mirroring protection, and improved pause, notification, and rule changes. |
 | [0.1.0](https://github.com/M3tar/Breather/releases/tag/v0.1.0) | First public preview with the timer and full-screen break experience. |
 
-## Build from source
+## 🛠️ Build from source
+
+Requires **macOS 15+** and **Xcode 16+ (Swift 6.0+)**.
 
 Clone the repository, open `Breather.xcodeproj`, select the **Breather** scheme, and press `Command + R`:
 
@@ -270,10 +329,10 @@ xcodebuild \
 Create a compressed release DMG:
 
 ```sh
-./scripts/build-dmg.sh 0.7.0
+./scripts/build-dmg.sh 0.8.0
 ```
 
-The artifact is written to `dist/Breather-0.7.0.dmg`. On a development Mac with stale release registrations, inspect and repair LaunchServices with:
+The artifact is written to `dist/Breather-0.8.0.dmg`. On a development Mac with stale release registrations, inspect and repair LaunchServices with:
 
 ```sh
 ./scripts/reset-local-release-registration.sh --dry-run
@@ -284,7 +343,7 @@ The repair tool only changes LaunchServices registration; it never deletes an ap
 
 </details>
 
-## License
+## 📄 License
 
 Breather source code is available under the [MIT License](LICENSE). The original Breather icons were created by M3tar. Copyright in the included sound effects and background images remains with their respective rights holders; those assets are not covered by the source-code license.
 
