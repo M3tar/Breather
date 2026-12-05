@@ -11,17 +11,7 @@ final class MenuBarPauseVisualRegressionTests: XCTestCase {
             ProcessInfo.processInfo.environment["BREATHER_WINDOW_TEST"] == "1",
             "Run this window-backed test separately from video rendering tests."
         )
-        let previousLanguage = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
-        defer {
-            if let previousLanguage {
-                UserDefaults.standard.set(previousLanguage, forKey: AppLanguage.preferenceKey)
-            } else {
-                UserDefaults.standard.removeObject(forKey: AppLanguage.preferenceKey)
-            }
-            LocalizationRefresh.shared.refresh()
-        }
-
-        UserDefaults.standard.set(AppLanguage.simplifiedChinese.rawValue, forKey: AppLanguage.preferenceKey)
+        useTestLanguage(.simplifiedChinese)
         let suiteName = "SettingsPickerLanguageSwitchTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -78,6 +68,7 @@ final class MenuBarPauseVisualRegressionTests: XCTestCase {
         // OCR can include the native popup arrows in the same text observation.
         XCTAssertTrue(englishText.contains { $0.contains("Match system") }, "Appearance picker should show its English value")
         XCTAssertTrue(englishText.contains { $0.contains("Achievement") }, "Sound picker should show its English value")
+        XCTAssertTrue(englishText.contains { $0.contains("Take a break now") }, "Shortcut rows should update with the pickers")
         XCTAssertFalse(chineseText.contains("跟随系统"), "Appearance picker kept a Chinese value")
         XCTAssertFalse(chineseText.contains("成就"), "Sound picker kept a Chinese value")
         XCTAssertEqual(
@@ -92,17 +83,7 @@ final class MenuBarPauseVisualRegressionTests: XCTestCase {
             ProcessInfo.processInfo.environment["BREATHER_WINDOW_TEST"] == "1",
             "Run this window-backed test separately; it interferes with video rendering tests in the shared XCTest process."
         )
-        let previousLanguage = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
-        defer {
-            if let previousLanguage {
-                UserDefaults.standard.set(previousLanguage, forKey: AppLanguage.preferenceKey)
-            } else {
-                UserDefaults.standard.removeObject(forKey: AppLanguage.preferenceKey)
-            }
-            LocalizationRefresh.shared.refresh()
-        }
-
-        UserDefaults.standard.set(AppLanguage.simplifiedChinese.rawValue, forKey: AppLanguage.preferenceKey)
+        useTestLanguage(.simplifiedChinese)
         let sidebar = SettingsSidebar(
             selectedSection: .constant(.general),
             hasAvailableUpdate: false,
@@ -155,6 +136,40 @@ final class MenuBarPauseVisualRegressionTests: XCTestCase {
         XCTAssertGreaterThan(changedPixels, 100, "Sidebar labels should update without changing the selected section")
     }
 
+    func testShortcutTrackingCoversTheWholeRenderedMenuButtons() throws {
+        let suite = "MenuBarTracking.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let scheduler = BreakScheduler(settingsStore: SettingsStore(userDefaults: defaults),
+            notificationService: VisualTestNotificationService(), idleMonitor: VisualTestIdleMonitor(),
+            pauseResumeSessionStore: PauseResumeSessionStore(userDefaults: defaults))
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 430),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.contentViewController = NSHostingController(rootView: MenuBarPanelView(
+            scheduler: scheduler, updateMonitor: UpdateMonitor(userDefaults: defaults, installedVersion: "0"),
+            onOpenSettings: {}, onOpenUpdate: { _ in }, onQuit: {}))
+        let content = try XCTUnwrap(panel.contentView)
+        content.layoutSubtreeIfNeeded()
+        func trackers(in view: NSView) -> [MenuBarHoverTrackingView] {
+            if let tracker = view as? MenuBarHoverTrackingView { return [tracker] }
+            return view.subviews.flatMap { trackers(in: $0) }
+        }
+        let trackingViews = trackers(in: content)
+        let areas = trackingViews.map { $0.convert($0.bounds, to: content) }
+        XCTAssertEqual(areas.filter { $0.size == CGSize(width: 128, height: 42) }.count, 2)
+        XCTAssertTrue(areas.contains { $0.size == CGSize(width: 52, height: 52) })
+        for tracker in trackingViews {
+            let bounds = tracker.bounds
+            var hovered: [Bool] = []
+            tracker.onHover = { hovered.append($0) }
+            for point in [NSPoint(x: bounds.midX, y: bounds.midY), NSPoint(x: bounds.maxX + 2, y: bounds.midY)] {
+                let location = panel.convertPoint(toScreen: tracker.convert(point, to: nil))
+                tracker.synchronizePointer(at: location)
+            }
+            XCTAssertEqual(hovered, [true, false])
+        }
+    }
+
     func testLocalizedMenuRenders() throws {
         let previousLanguage = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
         defer {
@@ -191,12 +206,14 @@ final class MenuBarPauseVisualRegressionTests: XCTestCase {
     }
 
     func testNextStepDurationUsesExactReadableUnits() {
+        useTestLanguage(.simplifiedChinese)
         XCTAssertEqual(MenuBarView.formattedNextStepDuration(30), "30 秒")
         XCTAssertEqual(MenuBarView.formattedNextStepDuration(120), "2 分钟")
         XCTAssertEqual(MenuBarView.formattedNextStepDuration(128), "2 分 8 秒")
     }
 
     func testWorkingNextStepUsesTheCurrentCycleBreakInsteadOfPendingRules() {
+        useTestLanguage(.simplifiedChinese)
         var currentCycleRules = BreakRules()
         currentCycleRules.shortBreakDuration = 30
         var savedRules = currentCycleRules
@@ -213,6 +230,7 @@ final class MenuBarPauseVisualRegressionTests: XCTestCase {
     }
 
     func testDarkMenuStatesRenderDistinctActionsAndMirrorExplanation() throws {
+        useTestLanguage(.simplifiedChinese)
         let suiteName = "MenuBarPauseVisualRegressionTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }

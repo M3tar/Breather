@@ -121,17 +121,29 @@ struct SettingsScreenContainer<Content: View>: View {
 
 struct SettingsGroup<Content: View>: View {
     let title: String
+    let help: String?
+    let helpIdentifier: String
     @ViewBuilder let content: Content
 
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: String, help: String? = nil, helpIdentifier: String = "settings-help", @ViewBuilder content: () -> Content) {
+        self.help = help
+        self.helpIdentifier = helpIdentifier
         self.title = title
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline, spacing: SettingsRowMetrics.helpIconSpacing) {
+                Text(title).font(.headline)
+                if let help {
+                    SettingsHelp(message: help, identifier: helpIdentifier)
+                        .frame(width: 18, height: 18)
+                        .alignmentGuide(.firstTextBaseline) { dimensions in
+                            dimensions.height / 2 + NSFont.systemFont(ofSize: NSFont.systemFontSize).capHeight / 2
+                        }
+                }
+            }
 
             GroupBox {
                 VStack(spacing: 0) {
@@ -163,9 +175,19 @@ enum SettingsRowMetrics {
     static let guideHeight: CGFloat = 20
 }
 
+// The visible field may have an accessory ahead of it in the control group.
+private enum SettingsFieldLeading: AlignmentID {
+    static func defaultValue(in dimensions: ViewDimensions) -> CGFloat { dimensions[.leading] }
+}
+
+extension HorizontalAlignment {
+    static let settingsFieldLeading = HorizontalAlignment(SettingsFieldLeading.self)
+}
+
 enum SettingsSupportingTextPlacement {
     case belowLabel
     case belowRow
+    case besideControl
 }
 
 struct SettingsRow<Control: View, Accessory: View>: View {
@@ -213,6 +235,7 @@ struct SettingsRow<Control: View, Accessory: View>: View {
                 Text(supportingText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(supportingTextPlacement == .besideControl ? .trailing : .leading)
                     .onHover(perform: onSupportingTextHover)
             }
         }
@@ -290,6 +313,10 @@ struct SettingsRowLayout: Layout {
         let sizes = measure(width: proposal.width, subviews: subviews)
         let mainHeight = max(sizes.label.height, sizes.control.height)
         let footerHeight = sizes.supporting.map { SettingsRowMetrics.supportingTextSpacing + $0.height } ?? 0
+        if supportingTextPlacement == .besideControl, let hint = sizes.supporting {
+            let height = sizes.stacked ? sizes.label.height + verticalSpacing + sizes.control.height : mainHeight
+            return CGSize(width: sizes.width, height: sizes.inline ? max(height, hint.height) : height + 6 + hint.height)
+        }
         if supportingTextPlacement == .belowRow {
             let rowHeight = sizes.stacked ? sizes.label.height + verticalSpacing + sizes.control.height : mainHeight
             return CGSize(width: sizes.width, height: rowHeight + footerHeight)
@@ -316,6 +343,14 @@ struct SettingsRowLayout: Layout {
         subviews[1].place(at: CGPoint(x: bounds.maxX - sizes.control.width, y: controlY), anchor: .topLeading,
                           proposal: ProposedViewSize(sizes.control))
         if let supporting = sizes.supporting {
+            if supportingTextPlacement == .besideControl {
+                let control = subviews[1].dimensions(in: ProposedViewSize(sizes.control))
+                let fieldLeading = bounds.maxX - sizes.control.width + control[.settingsFieldLeading]
+                let x = sizes.inline ? fieldLeading - 8 : bounds.maxX
+                let y = sizes.inline ? mainMidY - supporting.height / 2 : controlY + sizes.control.height + 6
+                subviews[2].place(at: CGPoint(x: x, y: y), anchor: .topTrailing, proposal: ProposedViewSize(supporting))
+                return
+            }
             let supportingY = supportingTextPlacement == .belowRow
                 ? max(labelY + sizes.label.height, controlY + sizes.control.height)
                 : labelY + sizes.label.height
@@ -325,7 +360,7 @@ struct SettingsRowLayout: Layout {
         }
     }
 
-    private func measure(width: CGFloat?, subviews: Subviews) -> (width: CGFloat, label: CGSize, control: CGSize, stacked: Bool, supporting: CGSize?) {
+    private func measure(width: CGFloat?, subviews: Subviews) -> (width: CGFloat, label: CGSize, control: CGSize, stacked: Bool, supporting: CGSize?, inline: Bool) {
         let labelIdeal = subviews[0].sizeThatFits(.unspecified)
         let control = subviews[1].sizeThatFits(.unspecified)
         let idealWidth = labelIdeal.width + horizontalSpacing + control.width
@@ -333,10 +368,16 @@ struct SettingsRowLayout: Layout {
         let stacked = available < idealWidth
         let labelWidth = stacked ? available : max(0, available - horizontalSpacing - control.width)
         let label = subviews[0].sizeThatFits(ProposedViewSize(width: labelWidth, height: nil))
+        if supportingTextPlacement == .besideControl, subviews.count > 2 {
+            let hint = subviews[2].sizeThatFits(.unspecified)
+            let inline = idealWidth + 8 + hint.width <= available
+            let size = inline ? hint : subviews[2].sizeThatFits(ProposedViewSize(width: available, height: nil))
+            return (available, label, control, stacked, size, inline)
+        }
         let supportingWidth = supportingTextPlacement == .belowRow ? available : labelWidth
         let supporting = subviews.count > 2
             ? subviews[2].sizeThatFits(ProposedViewSize(width: supportingWidth, height: nil)) : nil
-        return (available, label, control, stacked, supporting)
+        return (available, label, control, stacked, supporting, false)
     }
 }
 
@@ -465,6 +506,7 @@ private struct NumericTextField: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSTextField {
         let textField = SelectAllNumericTextField()
+        textField.focusRingType = .none
         textField.delegate = context.coordinator
         textField.alignment = .right
         textField.bezelStyle = .roundedBezel
@@ -550,7 +592,65 @@ private struct NumericTextField: NSViewRepresentable {
     }
 }
 
+private final class NumericFieldEditor: NSTextView {
+    // Share the same pointer while hovering the idle field and its active editor.
+    static let blueIBeam: NSCursor = {
+        let size = NSSize(width: 16, height: 20)
+        let image = NSImage(size: size, flipped: false) { _ in
+            let path = NSBezierPath()
+            for (start, end) in [(NSPoint(x: 8, y: 3), NSPoint(x: 8, y: 17)),
+                                 (NSPoint(x: 5, y: 3), NSPoint(x: 11, y: 3)),
+                                 (NSPoint(x: 5, y: 17), NSPoint(x: 11, y: 17))] {
+                path.move(to: start)
+                path.line(to: end)
+            }
+            path.lineCapStyle = .round
+            NSColor.white.setStroke()
+            path.lineWidth = 3
+            path.stroke()
+            NSColor.systemBlue.setStroke()
+            path.lineWidth = 1.5
+            path.stroke()
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: 8, y: 10))
+    }()
+
+    override func resetCursorRects() {
+        addCursorRect(visibleRect, cursor: Self.blueIBeam)
+    }
+}
+
+private final class NumericEditingCell: NSTextFieldCell {
+    private lazy var editor: NumericFieldEditor = {
+        let editor = NumericFieldEditor()
+        editor.isFieldEditor = true
+        editor.insertionPointColor = .systemBlue
+        return editor
+    }()
+
+    override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
+}
+
 final class SelectAllNumericTextField: NSTextField {
+    override class var cellClass: AnyClass? {
+        get { NumericEditingCell.self }
+        set { super.cellClass = newValue }
+    }
+
+    override func resetCursorRects() {
+        addCursorRect(visibleRect, cursor: NumericFieldEditor.blueIBeam)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard currentEditor() != nil else { return }
+        NSColor.systemBlue.setStroke()
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
+        outline.lineWidth = 2
+        outline.stroke()
+    }
+
     private var externalClickMonitor: Any?
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -566,6 +666,7 @@ final class SelectAllNumericTextField: NSTextField {
     }
 
     override func becomeFirstResponder() -> Bool {
+        needsDisplay = true
         let didBecomeFirstResponder = super.becomeFirstResponder()
         if didBecomeFirstResponder {
             startMonitoringExternalClicks()
@@ -574,6 +675,7 @@ final class SelectAllNumericTextField: NSTextField {
     }
 
     override func textDidEndEditing(_ notification: Notification) {
+        needsDisplay = true
         stopMonitoringExternalClicks()
         super.textDidEndEditing(notification)
     }

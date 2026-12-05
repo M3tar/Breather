@@ -30,10 +30,23 @@ final class BreakScheduler: ObservableObject {
 
     private(set) var restSessionID: UUID?
     var onResult: ((RestEvent) -> Void)?
+    // A reminder presentation gets a new session ID. Its snooze round survives re-presentation.
+    private var snoozeRound: (id: UUID, details: SnoozeRound)?
+    var onSnoozeUpdate: ((RestEvent) -> Void)?
+    var onSnoozeProgress: ((RestEvent) -> Void)?
     var onClockTick: ((Date) -> Void)?
     // Product candidate: the upper bound affects statistics only.
     private static let automaticStatisticsLimit: TimeInterval = 2 * 60 * 60
     private var idleRestStartedAt: Date?
+    private var lastShortcutAt: Date?
+
+    // A queued HID sample may still describe the previous period of inactivity.
+    // This key press is a known input, so the current idle period starts no earlier.
+    private var effectiveIdleSeconds: TimeInterval {
+        let measured = idleMonitor.idleSeconds
+        guard let lastShortcutAt else { return measured }
+        return min(measured, max(0, now().timeIntervalSince(lastShortcutAt)))
+    }
 
     var onRestStarted: (() -> Void)?
     var onRestEnded: (() -> Void)?
@@ -268,7 +281,7 @@ final class BreakScheduler: ObservableObject {
         computerActivity = activity
 
         if !previous.canCountAsRest, activity.canCountAsRest {
-            let idle = idleMonitor.idleSeconds
+            let idle = effectiveIdleSeconds
             let canIncludeIdle = settingsStore.currentAutomaticRestMode.includesIdle
                 && (state == .working || state == .notifying || state == .snoozing)
             automaticRestStartedAt = idleRestStartedAt ?? (canIncludeIdle ? currentDate.addingTimeInterval(-idle) : currentDate)
@@ -283,7 +296,7 @@ final class BreakScheduler: ObservableObject {
                settingsStore.currentAutomaticRestMode.isEnabled,
                currentDate.timeIntervalSince(startedAt) >= settingsStore.effectiveAutomaticRestThreshold {
                 consecutiveMissedBreaks = 0
-                if settingsStore.currentAutomaticRestMode.includesIdle, idleMonitor.idleSeconds >= 2 {
+                if settingsStore.currentAutomaticRestMode.includesIdle, effectiveIdleSeconds >= 2 {
                     idleRestStartedAt = startedAt
                 } else {
                     recordAutomaticRest(from: startedAt, returning: currentDate)
@@ -302,6 +315,32 @@ final class BreakScheduler: ObservableObject {
         updateStatusText()
     }
 
+    func canPerformShortcut(_ action: ShortcutAction) -> Bool {
+        guard !isComputerUnavailable, !isDisplayMirroringPauseActive, !isResting else { return false }
+        switch action {
+        case .rest, .restart: return !isPaused
+        case .pause: return !isPaused || isUserPauseActive
+        case .popover: return true
+        }
+    }
+
+    func performShortcut(_ action: ShortcutAction, togglePopover: () -> Void) {
+        guard canPerformShortcut(action) else { return }
+        // The pressed key itself is a return from recognized idle, even if the
+        // system idle counter hasn't caught up with the Carbon callback yet.
+        if idleRestStartedAt != nil {
+            let idle = effectiveIdleSeconds
+            settleIdleReturn(at: idle < 2 ? now().addingTimeInterval(-idle) : now())
+        }
+        lastShortcutAt = now()
+        switch action {
+        case .rest: startRestNow()
+        case .pause: togglePause()
+        case .restart: resetWorkCycle()
+        case .popover: togglePopover()
+        }
+    }
+
     func togglePause() {
         guard !isDisplayMirroringPauseActive, !isComputerUnavailable else { return }
 
@@ -314,6 +353,7 @@ final class BreakScheduler: ObservableObject {
     }
 
     func resetWorkCycle() {
+        endSnooze(.reset)
         idleRestStartedAt = nil
         restSessionID = nil
         let wasResting = state == .resting
@@ -353,8 +393,12 @@ final class BreakScheduler: ObservableObject {
         notificationSent = false
         idleRestStartedAt = nil
         if previousStateBeforePause == .idleRested { previousStateBeforePause = .working }
+        if state == .idleRested || (state == .paused && previousStateBeforePause == .working) {
+            endSnooze(.ended)
+        }
 
         if isDisplayMirroringPauseActive || isComputerUnavailable {
+            endSnooze(.ended)
             previousStateBeforePause = .working
             remainingSeconds = Int(settingsStore.currentCycleRules.workDuration)
             onRestEnded?()
@@ -412,19 +456,57 @@ final class BreakScheduler: ObservableObject {
         guard let id = restSessionID else { return }
         restSessionID = nil
         consecutiveMissedBreaks = source == .skipped ? consecutiveMissedBreaks + 1 : 0
-        onResult?(RestEvent(id: id, date: now(), source: source))
+        publishResult(source, id: id, at: now())
         resetWorkCycle()
+    }
+
+    private func settleIdleReturn(at end: Date) {
+        guard let start = idleRestStartedAt else { return }
+        idleRestStartedAt = nil
+        recordAutomaticRest(from: start, returning: end)
+        prepareFreshWorkCycleAfterProtectedPause()
     }
 
     private func recordAutomaticRest(from start: Date, returning end: Date) {
         if end.timeIntervalSince(start) < Self.automaticStatisticsLimit {
-            onResult?(RestEvent(id: UUID(), date: end, source: .automatic))
+            publishResult(.automatic, id: UUID(), at: end)
+        } else {
+            endSnooze(.uncredited, at: end)
         }
+    }
+
+    private func publishResult(_ source: RestSource, id: UUID, at date: Date) {
+        let round = snoozeRound
+        snoozeRound = nil
+        onResult?(RestEvent(id: round?.id ?? id, date: date, source: source, snooze: round?.details))
+    }
+
+    private func endSnooze(_ source: RestSource, at date: Date? = nil) {
+        guard let round = snoozeRound else { return }
+        snoozeRound = nil
+        onSnoozeUpdate?(RestEvent(id: round.id, date: date ?? now(), source: source, snooze: round.details))
+    }
+
+    func endSession() { endSnooze(.ended) }
+
+    private func emitSnooze(persist: Bool) {
+        guard let round = snoozeRound, let last = round.details.clicks.last else { return }
+        let overdueAt = round.details.overdueAt
+        let event = RestEvent(id: round.id, date: overdueAt ?? last,
+                              source: overdueAt == nil ? .pending : .overdue, snooze: round.details)
+        if persist { onSnoozeUpdate?(event) }
+        else { onSnoozeProgress?(event) }
     }
 
     func snoozeBreak() {
         let settings = settingsStore.settings
         guard state == .resting, !settings.strictMode else { return }
+        guard let presentation = restSessionID else { return }
+        if snoozeRound == nil {
+            snoozeRound = (presentation, SnoozeRound(clicks: [], threshold: Int(settingsStore.currentCycleRules.workDuration)))
+        }
+        snoozeRound?.details.clicks.append(now())
+        emitSnooze(persist: true)
         consecutiveMissedBreaks += 1
         restSessionID = nil
         state = .snoozing
@@ -446,21 +528,19 @@ final class BreakScheduler: ObservableObject {
         if refreshPauseResumeSession() {
             return
         }
-        if let startedAt = idleRestStartedAt, !isComputerUnavailable {
-            let idle = idleMonitor.idleSeconds
+        if idleRestStartedAt != nil, !isComputerUnavailable {
+            let idle = effectiveIdleSeconds
             if idle < 2 {
-                idleRestStartedAt = nil
-                recordAutomaticRest(from: startedAt, returning: now().addingTimeInterval(-idle))
-                prepareFreshWorkCycleAfterProtectedPause()
+                settleIdleReturn(at: now().addingTimeInterval(-idle))
             }
             return
         }
         guard state != .paused else { return }
 
         if settingsStore.currentAutomaticRestMode.includesIdle,
-           idleMonitor.idleSeconds >= settingsStore.effectiveAutomaticRestThreshold,
+           effectiveIdleSeconds >= settingsStore.effectiveAutomaticRestThreshold,
            state == .working || state == .notifying || state == .snoozing {
-            idleRestStartedAt = now().addingTimeInterval(-idleMonitor.idleSeconds)
+            idleRestStartedAt = now().addingTimeInterval(-effectiveIdleSeconds)
             state = .idleRested
             remainingSeconds = Int(settingsStore.currentCycleRules.workDuration)
             notificationSent = false
@@ -478,6 +558,16 @@ final class BreakScheduler: ObservableObject {
             self.restCountdownStartsAt = nil
         }
 
+        if state == .snoozing, remainingSeconds > 0, let round = snoozeRound {
+            snoozeRound?.details.elapsed += 1
+            if round.details.elapsed == round.details.threshold {
+                snoozeRound?.details.overdueAt = now()
+                emitSnooze(persist: true)
+            } else if round.details.overdueAt != nil {
+                // Refresh the visible duration each tick, checkpoint at segment boundaries.
+                emitSnooze(persist: remainingSeconds == 1)
+            }
+        }
         remainingSeconds = max(0, remainingSeconds - 1)
 
         if state == .working,
@@ -533,6 +623,7 @@ final class BreakScheduler: ObservableObject {
         guard pauseReasons.contains(.displayMirroring) else { return }
 
         pauseReasons.remove(.displayMirroring)
+        endSnooze(.mirroringEnded)
         prepareFreshWorkCycleAfterProtectedPause()
     }
 
@@ -575,6 +666,7 @@ final class BreakScheduler: ObservableObject {
             pauseResumeRemainingSeconds = nil
             pauseResumeSessionStore.clear()
             pauseReasons.remove(.user)
+            endSnooze(.timedPauseEnded, at: session.resumesAt)
             prepareFreshWorkCycleAfterProtectedPause()
             return true
         }

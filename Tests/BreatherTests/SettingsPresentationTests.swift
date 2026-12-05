@@ -5,6 +5,10 @@ import XCTest
 
 @MainActor
 final class SettingsPresentationTests: XCTestCase {
+    override func setUp() async throws {
+        useTestLanguage(.simplifiedChinese)
+    }
+
     func testAuthorizedNotificationPermissionOffersRefreshAndTest() {
         let presentation = NotificationPermissionPresentation(status: .authorized)
 

@@ -102,6 +102,7 @@ Settings opens to **Schedule**, keeping everyday work and break choices close at
 - **Work and breaks:** Configure work, short breaks, and automatic breaks, with one choice for when those changes take effect. Set skip and snooze behavior too.
 - **Advance reminder:** Enabled by default, 20 seconds before a break. You can turn it off and check notification status beside the advance time.
 - **Automatic breaks:** By default, locking your Mac or putting it to sleep for at least 5 minutes starts a fresh work timer when you return. Set the duration in seconds, include keyboard and mouse inactivity, or turn recognition off.
+- **Global shortcuts:** In General settings, assign keys to start a break, pause or resume, restart the work timer, or show and hide the menu bar popover. All four start unassigned.
 - **Restore defaults:** Reset Schedule, Menu bar, or Break screen settings separately. Review what will change before confirming; other pages keep their settings.
 - **Language and appearance:** Use Simplified Chinese, Traditional Chinese, English, or your system language. Language changes take effect immediately.
 

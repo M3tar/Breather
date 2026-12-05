@@ -331,6 +331,7 @@ final class DiagnosticsIntegrationTests: XCTestCase {
         XCTAssertNil(overlay.session)
         overlay.show()
         let secondID = try XCTUnwrap(overlay.session?.id)
+        XCTAssertTrue(overlay.availability.blocksShortcuts)
         XCTAssertNotEqual(firstID, secondID)
         let export = try await controller.store.export(snapshot: controller.snapshot)
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
@@ -381,9 +382,11 @@ final class DiagnosticsIntegrationTests: XCTestCase {
             if reason == "dismissalCompleted" { completed.fulfill() }
         }
         overlay.hideRest()
+        XCTAssertTrue(overlay.availability.blocksShortcuts)
         overlay.show()
         let secondID = try XCTUnwrap(overlay.session?.id)
         await fulfillment(of: [completed], timeout: 2)
+        XCTAssertTrue(overlay.availability.blocksShortcuts)
         XCTAssertNotEqual(firstID, secondID)
         XCTAssertEqual(overlay.session?.id, secondID)
         XCTAssertEqual(closingEvents.map { $0.0 }, ["dismissalStarted", "dismissalCompleted"])

@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var settingsStore: SettingsStore
     @ObservedObject private var localizationRefresh = LocalizationRefresh.shared
     @ObservedObject var updateMonitor: UpdateMonitor
@@ -14,28 +15,45 @@ struct SettingsView: View {
     let onPreviewRestOverlay: () -> Void
 
     @State private var selectedSection: SettingsSectionID = .schedule
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var sidebarMotion = SettingsSidebarMotion()
     @StateObject private var ruleApplication = SettingsRuleApplication()
     @StateObject private var resetTransition = SettingsResetTransition()
     @State private var focusGeneralNotifications = false
 
     var body: some View {
         let _ = localizationRefresh.revision
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SettingsSidebar(
                 selectedSection: $selectedSection,
                 hasAvailableUpdate: updateMonitor.availableUpdate != nil,
                 installedReleaseNotice: installedReleaseNotice,
                 onQuit: { NSApp.terminate(nil) }
             )
-            .navigationSplitViewColumnWidth(min: 150, ideal: 170, max: 200)
+            .frame(width: sidebarMotion.slidingContentWidth)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
+            .clipped()
+            .navigationSplitViewColumnWidth(min: 150, ideal: 170, max: SettingsSidebarMotion.maximumWidth)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
-            switch selectedSection {
-            case .schedule, .menuBar, .restOverlay:
-                SettingsResetTransitionContent(transition: resetTransition, store: settingsStore) {
+            Group {
+                switch selectedSection {
+                case .schedule, .menuBar, .restOverlay:
+                    SettingsResetTransitionContent(transition: resetTransition, store: settingsStore) {
+                        selectedScreen
+                    }
+                case .general, .about, .history:
                     selectedScreen
                 }
-            case .general, .about, .history:
-                selectedScreen
+            }
+            .background { SettingsSplitViewAnchor(motion: sidebarMotion) }
+        }
+        .toolbar(removing: .title)
+        .toolbar {
+            if #available(macOS 26, *) {
+                settingsToolbarItem.sharedBackgroundVisibility(.hidden)
+            } else {
+                settingsToolbarItem
             }
         }
         .frame(
@@ -62,8 +80,12 @@ struct SettingsView: View {
         .onChange(of: settingsStore.currentCycleConfiguration) { _, _ in
             if !settingsStore.hasPendingRuleChanges { cancelScheduledRuleApply() }
         }
+        .onChange(of: reduceMotion) { _, reduced in
+            if reduced { sidebarMotion.finish() }
+        }
         .onAppear { scheduleCurrentCycleApply() }
         .onDisappear {
+            sidebarMotion.finish()
             ruleApplication.finishPending(store: settingsStore, apply: { onApplyRulesToCurrentCycle() })
             resetTransition.cancel("page-disappeared")
         }
@@ -72,6 +94,41 @@ struct SettingsView: View {
             if section != .general {
                 focusGeneralNotifications = false
             }
+        }
+    }
+
+    private var settingsToolbarItem: some ToolbarContent {
+        let isHidden = sidebarMotion.targetHidden ?? (columnVisibility == .detailOnly)
+        let label = L.tr(isHidden ? "显示边栏" : "隐藏边栏")
+        return ToolbarItem(placement: .navigation) {
+            // The symbol's trailing inset and the B's side bearing complete the 12 pt optical gap.
+            HStack(spacing: 2) {
+                Button {
+                    let currentlyHidden = sidebarMotion.targetHidden ?? (columnVisibility == .detailOnly)
+                    sidebarMotion.slide(hiding: !currentlyHidden, reduceMotion: reduceMotion) { hidden in
+                        var transaction = Transaction(animation: nil)
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { columnVisibility = hidden ? .detailOnly : .all }
+                    }
+                } label: {
+                    Image(systemName: "sidebar.leading")
+                        .offset(x: 3.5)
+                        .frame(width: 40, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(SettingsSidebarToggleStyle())
+                .help(label)
+                .accessibilityLabel(label)
+
+                Text(verbatim: "Breather")
+                    .font(.system(size: 15, weight: .semibold))
+                    .environment(\.backgroundMaterial, .bar)
+                    .frame(minWidth: 64, alignment: .leading)
+                    .allowsHitTesting(false)
+            }
+            .offset(x: sidebarMotion.toolbarOffset)
+            // Reserve the largest possible correction inside the native toolbar item's hit area.
+            .padding(.trailing, SettingsSidebarMotion.maximumWidth / 4)
         }
     }
 
@@ -131,6 +188,18 @@ struct SettingsView: View {
 
 }
 
+private struct SettingsSidebarToggleStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.secondary)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .animation(reduceMotion || configuration.isPressed ? nil : .easeOut(duration: 0.075),
+                       value: configuration.isPressed)
+    }
+}
+
 struct SettingsSidebar: View {
     @Binding var selectedSection: SettingsSectionID
     @ObservedObject private var localizationRefresh = LocalizationRefresh.shared
@@ -144,7 +213,13 @@ struct SettingsSidebar: View {
             List(selection: $selectedSection) {
                 ForEach(SettingsSectionID.allCases) { section in
                     HStack(spacing: 8) {
-                        Label(section.title, systemImage: section.systemImage)
+                        Label {
+                            Text(section.title)
+                                .padding(.leading, 3)
+                        } icon: {
+                            Image(systemName: section.systemImage)
+                                .scaleEffect(0.89)
+                        }
                         if section == .about && hasAvailableUpdate {
                             Spacer(minLength: 2)
                             Text(L.tr("更新"))
@@ -161,6 +236,7 @@ struct SettingsSidebar: View {
                     }
                     .accessibilityLabel(section == .about && hasAvailableUpdate ? L.tr("关于，有新版本可用") : section.title)
                     .tag(section)
+                    .listItemTint(.monochrome)
                 }
             }
             .listStyle(.sidebar)
@@ -187,7 +263,7 @@ struct SettingsSidebar: View {
 
                 Spacer()
             }
-            .padding(.horizontal, 8)
+            .padding(.leading, 15)
             .frame(height: SettingsFooterMetrics.height)
         }
     }

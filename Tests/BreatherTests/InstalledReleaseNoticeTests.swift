@@ -63,14 +63,26 @@ final class InstalledReleaseNoticeTests: XCTestCase {
     }
 
     func testBundledNotesHaveCopyForEachSupportedLanguage() throws {
-        let notes = try XCTUnwrap(InstalledReleaseNotes.bundled(for: "0.7.0"))
-        XCTAssertEqual(notes.localizedHighlights(language: .simplifiedChinese),
-                       ["查看近 30 天的休息记录", "提醒时可选「我刚休息过」", "修复雨滴和小恐龙动画提前停止的问题"])
-        XCTAssertEqual(notes.localizedHighlights(language: .traditionalChinese),
-                       ["查看近 30 天的休息記錄", "提醒時可選「我剛休息過」", "修正雨滴與小恐龍動畫提早停止的問題"])
-        XCTAssertEqual(notes.localizedHighlights(language: .english),
-                       ["View your last 30 days of breaks", "Choose “I just took a break”", "Fixed rain and dinosaur animations stopping early"])
-        XCTAssertEqual(String(format: L.tr("已更新到 %@", language: .english), notes.version), "Updated to 0.7.0")
+        let notes = try XCTUnwrap(InstalledReleaseNotes.bundled(for: "0.8.0"))
+        XCTAssertEqual(notes.localizedHighlights(language: .simplifiedChinese), [
+            "7 天和 30 天视图用“时钟”标记「全部延后」的日期。",
+            "休息明细显示延后次数、累计延后时间，以及超时后是否已补休。",
+            "现在可以在「通用」中自定义全局快捷键。",
+            "设置侧栏改用单色图标，并调整了收起和退出按钮的位置。",
+        ])
+        XCTAssertEqual(notes.localizedHighlights(language: .traditionalChinese), [
+            "7 天和 30 天檢視用「時鐘」標記「全部延後」的日期。",
+            "休息明細顯示延後次數、累計延後時間，以及逾時後是否已補休。",
+            "現在可以在「一般」中自訂全域快速鍵。",
+            "設定側邊欄改用單色圖示，並調整了收合與結束按鈕的位置。",
+        ])
+        XCTAssertEqual(notes.localizedHighlights(language: .english), [
+            "A clock icon marks days when every break was snoozed in the 7-day and 30-day views.",
+            "Break details show snooze counts, total snooze time, and whether you took a break after a timeout.",
+            "You can now customize global shortcuts in General.",
+            "The settings sidebar now uses monochrome icons and revised positions for the collapse and quit buttons.",
+        ])
+        XCTAssertEqual(String(format: L.tr("已更新到 %@", language: .english), notes.version), "Updated to 0.8.0")
         XCTAssertEqual(L.tr("关闭本版更新提示", language: .english), "Dismiss update summary")
     }
 
@@ -85,8 +97,8 @@ final class InstalledReleaseNoticeTests: XCTestCase {
         _ = NSApplication.shared
 
         try withDefaults { defaults in
-            _ = launch("0.6.0", in: defaults)
-            let notice = launch("0.7.0", in: defaults)
+            _ = launch("0.7.0", in: defaults)
+            let notice = launch("0.8.0", in: defaults)
             let frame = NSRect(x: 0, y: 0, width: 150, height: SettingsWindowMetrics.minimumSize.height)
             let host = NSHostingView(rootView: SettingsSidebar(
                 selectedSection: .constant(.schedule), hasAvailableUpdate: false,
@@ -112,14 +124,41 @@ final class InstalledReleaseNoticeTests: XCTestCase {
                 let cardHost = NSHostingView(rootView: card.frame(width: frame.width - 16))
                 let cardHeight = cardHost.fittingSize.height
                 XCTAssertGreaterThan(cardHeight, 65)
-                XCTAssertLessThan(cardHeight, 185, "Short summaries should size to their content")
+                XCTAssertLessThan(cardHeight, 230, "The release summary should fit the scrollable card")
 
                 if language == .english {
+                    func findSummaryScroll(in view: NSView) -> NSScrollView? {
+                        if let scroll = view as? NSScrollView,
+                           scroll.documentView?.bounds.height ?? 0 > scroll.contentView.bounds.height {
+                            return scroll
+                        }
+                        return view.subviews.lazy.compactMap { findSummaryScroll(in: $0) }.first
+                    }
+                    let scroll = try XCTUnwrap(findSummaryScroll(in: host))
+                    XCTAssertFalse(scroll.hasVerticalScroller)
+                    let initialOffset = scroll.contentView.bounds.minY
+                    let wheel = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
+                                                      wheelCount: 1, wheel1: -90, wheel2: 0, wheel3: 0))
+                    scroll.scrollWheel(with: try XCTUnwrap(NSEvent(cgEvent: wheel)))
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+                    XCTAssertGreaterThan(scroll.contentView.bounds.minY, initialOffset)
+                    let document = try XCTUnwrap(scroll.documentView)
+                    let bottom = document.bounds.height - scroll.contentView.bounds.height
+                    scroll.contentView.scroll(to: CGPoint(x: 0, y: bottom))
+                    scroll.reflectScrolledClipView(scroll.contentView)
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                    XCTAssertEqual(scroll.contentView.bounds.minY, bottom, accuracy: 1)
+                    try captureSidebar(host, named: "en-bottom")
+
                     let manyNotes = InstalledReleaseNotes(version: notes.version,
                         highlights: (1...14).map { "Core change \($0) with an explanation" })
                     let longCard = NSHostingView(rootView: SettingsReleaseNotesCard(notes: manyNotes, onDismiss: {})
                         .frame(width: frame.width - 16))
-                    XCTAssertGreaterThan(longCard.fittingSize.height, cardHeight)
+                    let shortNotes = try XCTUnwrap(InstalledReleaseNotes.bundled(for: "0.7.0"))
+                    let shortCard = NSHostingView(rootView: SettingsReleaseNotesCard(notes: shortNotes, onDismiss: {})
+                        .frame(width: frame.width - 16))
+                    XCTAssertLessThan(shortCard.fittingSize.height, 185)
+                    XCTAssertGreaterThan(longCard.fittingSize.height, shortCard.fittingSize.height)
                     XCTAssertLessThan(longCard.fittingSize.height, 230, "Long summaries should scroll within the card")
 
                     window.orderOut(nil)
@@ -129,7 +168,7 @@ final class InstalledReleaseNoticeTests: XCTestCase {
                     RunLoop.main.run(until: Date().addingTimeInterval(0.1))
                     host.layoutSubtreeIfNeeded()
                     XCTAssertNil(notice.pendingNotes)
-                    XCTAssertNil(launch("0.7.0", in: defaults).pendingNotes)
+                    XCTAssertNil(launch("0.8.0", in: defaults).pendingNotes)
                     try captureSidebar(host, named: "dismissed")
                 }
             }

@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hasPreviousUse: SettingsStore.hasSavedPreferences() || UpdateMonitor.hasAttemptedCheck()
             || UserDefaults.standard.string(forKey: AppLanguage.preferenceKey) != nil
     )
-    let restHistory = RestHistory()
+    let restHistory = RestHistory(closeInterrupted: true)
     let settingsStore = SettingsStore()
     let notificationService = NotificationService()
     let updateMonitor = UpdateMonitor()
@@ -42,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             restHistory.refresh(at: Date())
             restHistory.record(event)
         }
+        scheduler.onSnoozeUpdate = scheduler.onResult
+        scheduler.onSnoozeProgress = restHistory.updateSnoozeProgress
         scheduler.onClockTick = { [restHistory] in restHistory.refresh(at: $0) }
 
         restOverlayController = RestOverlayWindowController(
@@ -61,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBarController = MenuBarController(
             scheduler: scheduler,
             updateMonitor: updateMonitor,
+            overlayAvailability: restOverlayAvailability,
             onOpenSettings: { [weak self] in
                 self?.openSettingsHandler?()
             },
@@ -153,10 +156,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scheduler.restorePauseResumeSessionIfNeeded()
         computerActivityMonitor.start()
         scheduler.start()
+        ShortcutController.shared.onTrigger = { [weak self] action in
+            guard let self, !self.restOverlayAvailability.blocksShortcuts else { return }
+            self.scheduler.performShortcut(action) { self.menuBarController.togglePopover() }
+        }
+        ShortcutController.shared.start()
         updateMonitor.startAutomaticChecks()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        ShortcutController.shared.stop()
+        scheduler?.endSession()
+        restHistory.retry()
         updateMonitor.stopAutomaticChecks()
         displayMirroringMonitor.stop()
         computerActivityMonitor.stop()
@@ -179,6 +190,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func requestSettingsWindowOpen() {
         isSettingsWindowOpenRequested = true
+        // An existing SwiftUI Window does not appear again when opened from the nonactivating panel.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
     }
 
     func settingsWindowDidAppear() {
@@ -190,8 +204,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         isSettingsWindowOpenRequested = false
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     func settingsWindowDidDisappear() {

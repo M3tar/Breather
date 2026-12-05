@@ -7,6 +7,13 @@ struct InstalledReleaseNotes {
 
     static func bundled(for version: String) -> Self? {
         switch version {
+        case "0.8.0":
+            Self(version: version, highlights: [
+                "7 天和 30 天视图用“时钟”标记「全部延后」的日期。",
+                "休息明细显示延后次数、累计延后时间，以及超时后是否已补休。",
+                "现在可以在「通用」中自定义全局快捷键。",
+                "设置侧栏改用单色图标，并调整了收起和退出按钮的位置。",
+            ])
         case "0.7.0":
             Self(version: version, highlights: [
                 "查看近 30 天的休息记录",

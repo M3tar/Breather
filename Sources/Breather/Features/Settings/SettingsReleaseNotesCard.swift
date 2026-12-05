@@ -24,6 +24,7 @@ struct SettingsReleaseNotesCard: View {
             ViewThatFits(in: .vertical) {
                 highlights.fixedSize(horizontal: false, vertical: true)
                 ScrollView { highlights }
+                    .scrollIndicators(.hidden)
                     .frame(height: maximumHighlightsHeight)
             }
             .frame(maxHeight: maximumHighlightsHeight)
@@ -45,7 +46,7 @@ struct SettingsReleaseNotesCard: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 2)
-                .frame(width: dismissButtonSize, height: dismissButtonSize, alignment: .bottom)
+                .frame(width: dismissButtonSize, height: dismissButtonSize, alignment: .bottomTrailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -60,7 +61,10 @@ struct SettingsReleaseNotesCard: View {
             ForEach(lines.indices, id: \.self) { index in
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text("•").accessibilityHidden(true)
-                    Text(lines[index]).fixedSize(horizontal: false, vertical: true)
+                    Text(lines[index])
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

@@ -23,6 +23,7 @@ struct GeneralSettingsScreen: View {
                 applicationGroup
                 notificationGroup
                     .id("notifications")
+                ShortcutSettingsGroup(controller: .shared)
             }
             .task {
                 if focusNotifications {

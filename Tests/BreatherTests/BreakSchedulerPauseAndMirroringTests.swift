@@ -13,6 +13,7 @@ final class BreakSchedulerPauseAndMirroringTests: XCTestCase {
     private var clock: TestClock!
 
     override func setUp() async throws {
+        useTestLanguage(.simplifiedChinese)
         suiteName = "BreakSchedulerPauseAndMirroringTests.\(UUID().uuidString)"
         userDefaults = UserDefaults(suiteName: suiteName)
         userDefaults.removePersistentDomain(forName: suiteName)

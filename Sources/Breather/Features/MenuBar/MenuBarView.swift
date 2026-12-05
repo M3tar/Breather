@@ -5,6 +5,7 @@ struct MenuBarPanelView: View {
     @ObservedObject var scheduler: BreakScheduler
     @ObservedObject private var localizationRefresh = LocalizationRefresh.shared
     @ObservedObject var updateMonitor: UpdateMonitor
+    var overlayAvailability = RestOverlayAvailability()
     let onOpenSettings: () -> Void
     let onOpenUpdate: (URL) -> Void
     let onQuit: () -> Void
@@ -54,6 +55,7 @@ struct MenuBarPanelView: View {
                 MenuBarView(
                     scheduler: scheduler,
                     updateMonitor: updateMonitor,
+                    overlayAvailability: overlayAvailability,
                     onOpenSettings: onOpenSettings,
                     onOpenUpdate: onOpenUpdate,
                     onQuit: onQuit
@@ -74,6 +76,8 @@ struct MenuBarPanelView: View {
 struct MenuBarView: View {
     @ObservedObject var scheduler: BreakScheduler
     @ObservedObject var updateMonitor: UpdateMonitor
+    @ObservedObject var overlayAvailability = RestOverlayAvailability()
+    @ObservedObject var shortcuts = ShortcutController.shared
     let onOpenSettings: () -> Void
     let onOpenUpdate: (URL) -> Void
     let onQuit: () -> Void
@@ -307,15 +311,15 @@ struct MenuBarView: View {
             rotorContent
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(rotorAccessibilityLabel)
-                .help(rotorAccessibilityLabel)
         } else {
             Button(action: scheduler.togglePause) {
                 rotorContent
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .accessibilityLabel(rotorAccessibilityLabel)
-            .help(rotorAccessibilityLabel)
-            .onHover { isHoveringRotor = $0 }
+            .accessibilityHint(activeKey(for: .pause) ?? "")
+            .background(MenuBarHoverTracker { isHoveringRotor = $0 })
         }
     }
 
@@ -385,24 +389,24 @@ struct MenuBarView: View {
             HStack(spacing: 12) {
                 PauseAutoResumeMenu(scheduler: scheduler, theme: theme)
 
-                Button(action: scheduler.continueUserPause) {
-                    Text(L.tr("继续计时"))
-                }
-                .buttonStyle(RotorActionButtonStyle(theme: theme, isPrimary: true))
+                shortcutButton(L.tr("继续计时"), .pause, primary: true, perform: scheduler.continueUserPause)
             }
         } else {
             HStack(spacing: 12) {
-                Button(action: scheduler.resetWorkCycle) {
-                    Text(L.tr("重置"))
-                }
-                .buttonStyle(RotorActionButtonStyle(theme: theme, isPrimary: false))
-
-                Button(action: scheduler.startRestNow) {
-                    Text(L.tr("休息"))
-                }
-                .buttonStyle(RotorActionButtonStyle(theme: theme, isPrimary: true))
+                shortcutButton(L.tr("重置"), .restart, primary: false, perform: scheduler.resetWorkCycle)
+                shortcutButton(L.tr("休息"), .rest, primary: true, perform: scheduler.startRestNow)
             }
         }
+    }
+
+    private func activeKey(for action: ShortcutAction) -> String? {
+        guard shortcuts.recording == nil, !overlayAvailability.blocksShortcuts, scheduler.canPerformShortcut(action) else { return nil }
+        return shortcuts.activeBinding(for: action)?.displayString
+    }
+
+    private func shortcutButton(_ title: String, _ action: ShortcutAction, primary: Bool,
+                                perform: @escaping () -> Void) -> some View {
+        RotorShortcutButton(title: title, key: activeKey(for: action), theme: theme, isPrimary: primary, perform: perform)
     }
 
     private var pauseContextCard: some View {
@@ -871,9 +875,118 @@ private struct PopoverArrowStroke: Shape {
     }
 }
 
-private struct RotorActionButtonStyle: ButtonStyle {
+/// Global shortcuts can show the panel while another application stays active.
+private struct MenuBarHoverTracker: NSViewRepresentable {
+    let onHover: (Bool) -> Void
+
+    func makeNSView(context: Context) -> MenuBarHoverTrackingView {
+        let view = MenuBarHoverTrackingView()
+        view.onHover = onHover
+        return view
+    }
+
+    func updateNSView(_ view: MenuBarHoverTrackingView, context: Context) {
+        view.onHover = onHover
+    }
+}
+
+final class MenuBarHoverTrackingView: NSView {
+    var onHover: ((Bool) -> Void)?
+    private var area: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        guard area == nil else { return }
+        let area = NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseEnteredAndExited, .mouseMoved, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        self.area = area
+        addTrackingArea(area)
+    }
+
+    func synchronizePointer(at screenPoint: NSPoint) {
+        guard let window else { return }
+        let point = convert(window.convertPoint(fromScreen: screenPoint), from: nil)
+        onHover?(bounds.contains(point))
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func mouseMoved(with event: NSEvent) { onHover?(true) }
+    override func mouseEntered(with event: NSEvent) { onHover?(true) }
+    override func mouseExited(with event: NSEvent) { onHover?(false) }
+}
+
+private struct RotorShortcutButton: View {
+    let title: String
+    let key: String?
     let theme: RotorTheme
     let isPrimary: Bool
+    let perform: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: perform) {
+            Text(verbatim: title)
+        }
+        .buttonStyle(RotorActionButtonStyle(
+            theme: theme, isPrimary: isPrimary, title: title,
+            visibleKey: isHovered ? key : nil
+        ))
+        .focusable(false)
+        .background(MenuBarHoverTracker { isHovered = $0 })
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityHint(Text(verbatim: key ?? ""))
+    }
+}
+
+/// The button always centers its own title. The overlay checks whether the key
+/// fits in the trailing half of the remaining space before drawing it.
+struct MenuBarCornerHint: View {
+    let title: String
+    let key: String
+    let ink: Color
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                hint
+                Text(verbatim: title).font(.system(size: 16, weight: .semibold))
+                hint
+            }
+            .padding(.horizontal, 6)
+            .fixedSize()
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .hidden()
+            .overlay(alignment: .bottomTrailing) {
+                hint.padding(.trailing, 6).padding(.bottom, 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private var hint: some View {
+        Text(verbatim: key)
+            .font(.system(size: 9, weight: .regular))
+            .foregroundStyle(ink)
+            .fixedSize()
+    }
+}
+
+private struct RotorActionButtonStyle: ButtonStyle {
+    @Environment(\.colorSchemeContrast) private var contrast
+    let theme: RotorTheme
+    let isPrimary: Bool
+    let title: String
+    let visibleKey: String?
+
+    private var hintColor: Color {
+        if contrast == .increased { return isPrimary ? theme.increasedContrastPrimaryHint : theme.text }
+        return isPrimary ? theme.primaryHint : theme.secondaryHint
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -881,6 +994,12 @@ private struct RotorActionButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: 42)
             .foregroundStyle(isPrimary ? theme.primaryButtonText.opacity(0.94) : theme.text.opacity(0.82))
+            .overlay {
+                if let visibleKey {
+                    MenuBarCornerHint(title: title, key: visibleKey,
+                                      ink: hintColor)
+                }
+            }
             .background(isPrimary ? theme.accent : theme.buttonBackground)
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -920,6 +1039,9 @@ private struct RotorTheme {
     let muted: Color
     let border: Color
     let accent: Color
+    let increasedContrastPrimaryHint: Color
+    let primaryHint: Color
+    let secondaryHint: Color
     let progressTrack: Color
     let progressCompletedGap: Color
     let progressFill: LinearGradient
@@ -961,6 +1083,9 @@ private struct RotorTheme {
         backgroundGlow = palette.glow
         lowerBackgroundGlow = palette.glow.opacity(isDark ? 0.22 : 0.34)
         accent = palette.accent
+        increasedContrastPrimaryHint = palette.increasedContrastShortcutInk
+        primaryHint = palette.shortcutInk
+        secondaryHint = Color(hex: isDark ? 0x717D79 : 0x868E8B)
         text = isDark ? Color(hex: 0xECEEED) : Color(hex: 0x1D2421)
         muted = isDark ? Color(hex: 0x717D79) : Color(hex: 0x65716B)
         border = isDark ? Color.white.opacity(0.12) : Color(hex: 0x8B9992).opacity(0.38)
@@ -987,7 +1112,9 @@ private struct RotorTheme {
     }
 }
 
-private struct RotorPalette {
+struct RotorPalette {
+    let increasedContrastShortcutInk: Color
+    let shortcutInk: Color
     let themeColor: MenuBarPopoverThemeColor
     let accent: Color
     let line: Color
@@ -1002,6 +1129,8 @@ private struct RotorPalette {
 
         switch (themeColor, isDark) {
         case (.jadeCore, false):
+            shortcutInk = Color(hex: 0xC3E9D7) // Radix jade 5
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0x29A383)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xF1FAF6)
@@ -1010,6 +1139,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.jadeCore, true):
+            shortcutInk = Color(hex: 0x2A7E68) // Radix jadeDark 8
+            increasedContrastShortcutInk = Color(hex: 0x484848)
             accent = Color(hex: 0x1FD8A4)
             line = accent.opacity(0.24)
             surface = Color(hex: 0x101211)
@@ -1018,6 +1149,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.jadeToken, false):
+            shortcutInk = Color(hex: 0xC3E9D7) // Radix jade 5
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0x29A383)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xF1FAF6)
@@ -1026,6 +1159,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.jadeToken, true):
+            shortcutInk = Color(hex: 0xC3E9D7) // Radix jade 5
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0x29A383)
             line = Color(hex: 0x1FD8A4).opacity(0.24)
             surface = Color(hex: 0x101211)
@@ -1034,6 +1169,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = .white
         case (.neutralCore, false):
+            shortcutInk = Color(hex: 0x5F6563) // Radix sage 11
+            increasedContrastShortcutInk = Color(hex: 0xBBBBBB)
             accent = Color(hex: 0x1D2421)
             line = accent.opacity(0.14)
             surface = Color(hex: 0xF4F8F6)
@@ -1042,6 +1179,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.neutralCore, true):
+            shortcutInk = Color(hex: 0x868E8B) // Radix sage 9
+            increasedContrastShortcutInk = Color(hex: 0x646464)
             accent = Color(hex: 0xF8FAF9)
             line = accent.opacity(0.18)
             surface = Color(hex: 0x101211)
@@ -1050,6 +1189,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x101211)
         case (.tealGlass, false):
+            shortcutInk = Color(hex: 0xE0F8F3) // Radix teal 3
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0x12A594)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xEFFAF7)
@@ -1058,6 +1199,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.tealGlass, true):
+            shortcutInk = Color(hex: 0x207E73) // Radix tealDark 8
+            increasedContrastShortcutInk = Color(hex: 0x484848)
             accent = Color(hex: 0x0BD8B6)
             line = accent.opacity(0.22)
             surface = Color(hex: 0x101211)
@@ -1066,6 +1209,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.mintAir, false):
+            shortcutInk = Color(hex: 0x7ECFBD) // Radix mint 7
+            increasedContrastShortcutInk = Color(hex: 0xFCFCFC)
             accent = Color(hex: 0x027864)
             line = accent.opacity(0.18)
             surface = Color(hex: 0xEFFBF8)
@@ -1074,6 +1219,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.mintAir, true):
+            shortcutInk = Color(hex: 0x277F70) // Radix mintDark 8
+            increasedContrastShortcutInk = Color(hex: 0x484848)
             accent = Color(hex: 0x58D5BA)
             line = accent.opacity(0.24)
             surface = Color(hex: 0x101211)
@@ -1082,6 +1229,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.mistBlue, false):
+            shortcutInk = Color(hex: 0xD5EFFF) // Radix blue 4
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0x4D93C8)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xF2F8FB)
@@ -1090,6 +1239,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.mistBlue, true):
+            shortcutInk = Color(hex: 0x2870BD) // Radix blueDark 8
+            increasedContrastShortcutInk = Color(hex: 0x484848)
             accent = Color(hex: 0x75C7F0)
             line = accent.opacity(0.22)
             surface = Color(hex: 0x101211)
@@ -1098,6 +1249,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.skyBreath, false):
+            shortcutInk = Color(hex: 0xC2F3FF) // Radix skyDark 12
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0x4D93C8)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xF2F8FB)
@@ -1106,6 +1259,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.skyBreath, true):
+            shortcutInk = Color(hex: 0x00749E) // Radix sky 11
+            increasedContrastShortcutInk = Color(hex: 0x484848)
             accent = Color(hex: 0x75C7F0)
             line = accent.opacity(0.22)
             surface = Color(hex: 0x101211)
@@ -1114,6 +1269,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.lilacCalm, false):
+            shortcutInk = Color(hex: 0xECD9FA) // Radix purpleDark 12
+            increasedContrastShortcutInk = Color(hex: 0x111111)
             accent = Color(hex: 0x8B79C8)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xF6F4FB)
@@ -1122,6 +1279,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.lilacCalm, true):
+            shortcutInk = Color(hex: 0x8347B9) // Radix purple 10
+            increasedContrastShortcutInk = Color(hex: 0x3A3A3A)
             accent = Color(hex: 0xB1A9FF)
             line = accent.opacity(0.22)
             surface = Color(hex: 0x101211)
@@ -1130,6 +1289,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.irisDrift, false):
+            shortcutInk = Color(hex: 0xB8BAF8) // Radix iris 7
+            increasedContrastShortcutInk = Color(hex: 0xFCFCFC)
             accent = Color(hex: 0x5B5BD6)
             line = accent.opacity(0.18)
             surface = Color(hex: 0xF6F4FB)
@@ -1138,6 +1299,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.irisDrift, true):
+            shortcutInk = Color(hex: 0x5753C6) // Radix iris 11
+            increasedContrastShortcutInk = Color(hex: 0x3A3A3A)
             accent = Color(hex: 0xB1A9FF)
             line = accent.opacity(0.22)
             surface = Color(hex: 0x101211)
@@ -1146,6 +1309,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.warmClay, false):
+            shortcutInk = Color(hex: 0xEFE4DF) // Radix bronze 4
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0xC7784D)
             line = accent.opacity(0.20)
             surface = Color(hex: 0xF9F3EF)
@@ -1154,6 +1319,8 @@ private struct RotorPalette {
             pauseGlyph = .white
             primaryButtonText = .white
         case (.warmClay, true):
+            shortcutInk = Color(hex: 0x493E3A) // Radix bronzeDark 6
+            increasedContrastShortcutInk = Color(hex: 0x202020)
             accent = Color(hex: 0xC7784D)
             line = accent.opacity(0.22)
             surface = Color(hex: 0x101211)
@@ -1162,6 +1329,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x101211)
             primaryButtonText = Color(hex: 0x050807)
         case (.amberRest, false):
+            shortcutInk = Color(hex: 0xFFBA18) // Radix amber 10
+            increasedContrastShortcutInk = Color(hex: 0xFFFFFF)
             accent = Color(hex: 0xAB6400)
             line = accent.opacity(0.18)
             surface = Color(hex: 0xFFF7EE)
@@ -1170,6 +1339,8 @@ private struct RotorPalette {
             pauseGlyph = Color(hex: 0x1D2421)
             primaryButtonText = .white
         case (.amberRest, true):
+            shortcutInk = Color(hex: 0xAB6400) // Radix amber 11
+            increasedContrastShortcutInk = Color(hex: 0x484848)
             accent = Color(hex: 0xFFCA16)
             line = accent.opacity(0.20)
             surface = Color(hex: 0x101211)

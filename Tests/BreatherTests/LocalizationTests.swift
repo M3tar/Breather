@@ -3,6 +3,12 @@ import XCTest
 
 @MainActor
 final class LocalizationTests: XCTestCase {
+    func testShortcutRestoreHelpInAllLanguages() {
+        XCTAssertEqual(L.tr("恢复默认", language: .simplifiedChinese), "恢复默认")
+        XCTAssertEqual(L.tr("恢复默认", language: .traditionalChinese), "恢復預設")
+        XCTAssertEqual(L.tr("恢复默认", language: .english), "Restore default")
+    }
+
     func testPauseStatusKeepsTranslationsAfterRemovingMiddleDot() {
         XCTAssertEqual(L.tr("已暂停，30 min后重新开始", language: .english), "Paused, resumes in 30 min")
         XCTAssertEqual(L.tr("已暂停，30 分鐘后重新开始", language: .traditionalChinese), "已暫停，30 分鐘 後重新開始")
@@ -86,5 +92,20 @@ final class LocalizationTests: XCTestCase {
         let englishPrompt = copy.prompt
         XCTAssertEqual(englishPrompt, L.tr(selectedPrompt ?? "", language: .english))
         XCTAssertNotEqual(englishPrompt, selectedPrompt)
+    }
+}
+
+extension XCTestCase {
+    /// Establish the language assumed by copy and layout assertions, even on an English host.
+    @MainActor
+    func useTestLanguage(_ language: AppLanguage) {
+        let key = AppLanguage.preferenceKey
+        let previous = UserDefaults.standard.string(forKey: key)
+        UserDefaults.standard.set(language.rawValue, forKey: key)
+        LocalizationRefresh.shared.refresh()
+        addTeardownBlock { @MainActor in
+            UserDefaults.standard.set(previous, forKey: key)
+            LocalizationRefresh.shared.refresh()
+        }
     }
 }

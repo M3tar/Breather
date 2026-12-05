@@ -1157,6 +1157,7 @@ final class RestOverlayTests: XCTestCase {
     }
 
     func testThemeThumbnailUsesSavedBackgroundAndDurationWithoutChangingSettings() throws {
+        useTestLanguage(.simplifiedChinese)
         var settings = AppSettings()
         settings.restOverlayBackground = .moon
         settings.restOverlayTranslucentBackground = true

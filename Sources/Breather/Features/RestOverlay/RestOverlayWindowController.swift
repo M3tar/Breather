@@ -160,7 +160,8 @@ final class RestOverlayWindowController {
     }
 
     private func present() {
-        guard session != nil else { return }
+        guard let session else { return }
+        availability.presented(session.id)
         let connected = screens()
         keyboardScreenID = connected.first { $0.frame.contains(mouseLocation()) }?.id ?? connected.first?.id
         reconcileScreens()
@@ -338,6 +339,7 @@ final class RestOverlayWindowController {
             $0.close()
         }
         if let diagnosticSession {
+            availability.closed(diagnosticSession.id)
             onDiagnosticChange?("dismissalCompleted", diagnosticSnapshot(for: diagnosticSession, windowCount: 0))
         }
     }

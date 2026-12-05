@@ -31,6 +31,7 @@
 		300000000000000000000001 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000002 /* Localization.swift */; };
 		300000000000000000000003 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000004 /* Localizable.strings */; };
 		100000000000000000000104 /* BreakRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000004 /* BreakRules.swift */; };
+		B7E000000000000000000001 /* KeyboardShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E000000000000000000002 /* KeyboardShortcuts.swift */; };
 		100000000000000000000105 /* BreakScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000005 /* BreakScheduler.swift */; };
 		CA1000000000000000000105 /* RestHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1000000000000000000005 /* RestHistory.swift */; };
 		100000000000000000000114 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000015 /* SettingsStore.swift */; };
@@ -38,9 +39,11 @@
 		100000000000000000000107 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000007 /* MenuBarView.swift */; };
 		100000000000000000000108 /* RestOverlayWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000008 /* RestOverlayWindowController.swift */; };
 		100000000000000000000109 /* RestOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000009 /* RestOverlayView.swift */; };
+		BCB000000000000000000001 /* SettingsSidebarMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB000000000000000000002 /* SettingsSidebarMotion.swift */; };
 		100000000000000000000111 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000011 /* SettingsView.swift */; };
 		CA1000000000000000000111 /* RestHistoryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1000000000000000000011 /* RestHistoryScreen.swift */; };
 		CA2000000000000000000111 /* RestHistoryStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2000000000000000000011 /* RestHistoryStyle.swift */; };
+		B7E000000000000000000011 /* CarbonShortcutRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E000000000000000000012 /* CarbonShortcutRegistrar.swift */; };
 		100000000000000000000112 /* IdleMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000012 /* IdleMonitor.swift */; };
 		100000000000000000000113 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000013 /* NotificationService.swift */; };
 		100000000000000000000115 /* RestSoundService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000016 /* RestSoundService.swift */; };
@@ -51,6 +54,7 @@
 		100000000000000000000121 /* BreakSchedulerDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000021 /* BreakSchedulerDependencies.swift */; };
 		100000000000000000000122 /* PauseResumeSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000022 /* PauseResumeSession.swift */; };
 		100000000000000000000123 /* DisplayMirroringMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000023 /* DisplayMirroringMonitor.swift */; };
+		B7E000000000000000000021 /* ShortcutSettingsGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E000000000000000000022 /* ShortcutSettingsGroup.swift */; };
 		100000000000000000000124 /* GeneralSettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000024 /* GeneralSettingsScreen.swift */; };
 		400000000000000000000100 /* MenuBarSettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 400000000000000000000000 /* MenuBarSettingsScreen.swift */; };
 		100000000000000000000125 /* ScheduleSettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000025 /* ScheduleSettingsScreen.swift */; };
@@ -103,6 +107,7 @@
 		300000000000000000000006 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		300000000000000000000007 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		100000000000000000000004 /* BreakRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakRules.swift; sourceTree = "<group>"; };
+		B7E000000000000000000002 /* KeyboardShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcuts.swift; sourceTree = "<group>"; };
 		100000000000000000000005 /* BreakScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakScheduler.swift; sourceTree = "<group>"; };
 		CA1000000000000000000005 /* RestHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestHistory.swift; sourceTree = "<group>"; };
 		100000000000000000000015 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
@@ -110,9 +115,11 @@
 		100000000000000000000007 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		100000000000000000000008 /* RestOverlayWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestOverlayWindowController.swift; sourceTree = "<group>"; };
 		100000000000000000000009 /* RestOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestOverlayView.swift; sourceTree = "<group>"; };
+		BCB000000000000000000002 /* SettingsSidebarMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSidebarMotion.swift; sourceTree = "<group>"; };
 		100000000000000000000011 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CA1000000000000000000011 /* RestHistoryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestHistoryScreen.swift; sourceTree = "<group>"; };
 		CA2000000000000000000011 /* RestHistoryStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestHistoryStyle.swift; sourceTree = "<group>"; };
+		B7E000000000000000000012 /* CarbonShortcutRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbonShortcutRegistrar.swift; sourceTree = "<group>"; };
 		100000000000000000000012 /* IdleMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdleMonitor.swift; sourceTree = "<group>"; };
 		100000000000000000000013 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		100000000000000000000016 /* RestSoundService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestSoundService.swift; sourceTree = "<group>"; };
@@ -123,6 +130,7 @@
 		100000000000000000000021 /* BreakSchedulerDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakSchedulerDependencies.swift; sourceTree = "<group>"; };
 		100000000000000000000022 /* PauseResumeSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseResumeSession.swift; sourceTree = "<group>"; };
 		100000000000000000000023 /* DisplayMirroringMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayMirroringMonitor.swift; sourceTree = "<group>"; };
+		B7E000000000000000000022 /* ShortcutSettingsGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutSettingsGroup.swift; sourceTree = "<group>"; };
 		100000000000000000000024 /* GeneralSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsScreen.swift; sourceTree = "<group>"; };
 		400000000000000000000000 /* MenuBarSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarSettingsScreen.swift; sourceTree = "<group>"; };
 		100000000000000000000025 /* ScheduleSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleSettingsScreen.swift; sourceTree = "<group>"; };
@@ -238,6 +246,7 @@
 				500000000000000000000002 /* AutomaticRestRecognition.swift */,
 				300000000000000000000002 /* Localization.swift */,
 				100000000000000000000004 /* BreakRules.swift */,
+				B7E000000000000000000002 /* KeyboardShortcuts.swift */,
 				100000000000000000000005 /* BreakScheduler.swift */,
 				CA1000000000000000000005 /* RestHistory.swift */,
 				100000000000000000000021 /* BreakSchedulerDependencies.swift */,
@@ -260,6 +269,7 @@
 		100000000000000000000307 /* System */ = {
 			isa = PBXGroup;
 			children = (
+				B7E000000000000000000012 /* CarbonShortcutRegistrar.swift */,
 				100000000000000000000012 /* IdleMonitor.swift */,
 				500000000000000000000004 /* ComputerActivityMonitor.swift */,
 				100000000000000000000023 /* DisplayMirroringMonitor.swift */,
@@ -307,6 +317,7 @@
 		100000000000000000000310 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				B7E000000000000000000022 /* ShortcutSettingsGroup.swift */,
 				100000000000000000000024 /* GeneralSettingsScreen.swift */,
 				400000000000000000000000 /* MenuBarSettingsScreen.swift */,
 				100000000000000000000028 /* AboutSettingsScreen.swift */,
@@ -322,6 +333,7 @@
 				700000000000000000000004 /* ResetHaloCapture.swift */,
 				700000000000000000000006 /* SettingsResetTransition.swift */,
 				700000000000000000000008 /* SettingsRuleApplication.swift */,
+				BCB000000000000000000002 /* SettingsSidebarMotion.swift */,
 				100000000000000000000011 /* SettingsView.swift */,
 				CA1000000000000000000011 /* RestHistoryScreen.swift */,
 				CA2000000000000000000011 /* RestHistoryStyle.swift */,
@@ -415,6 +427,7 @@
 				500000000000000000000001 /* AutomaticRestRecognition.swift in Sources */,
 				500000000000000000000003 /* ComputerActivityMonitor.swift in Sources */,
 				100000000000000000000104 /* BreakRules.swift in Sources */,
+				B7E000000000000000000001 /* KeyboardShortcuts.swift in Sources */,
 				100000000000000000000105 /* BreakScheduler.swift in Sources */,
 				CA1000000000000000000105 /* RestHistory.swift in Sources */,
 				100000000000000000000121 /* BreakSchedulerDependencies.swift in Sources */,
@@ -438,6 +451,7 @@
 				710000000000000000000001 /* MetalViewSnapshot.swift in Sources */,
 				200000000000000000000115 /* RainGlassMetalBackdrop.swift in Sources */,
 				200000000000000000000116 /* CloudTrainMetalBackdrop.swift in Sources */,
+				B7E000000000000000000021 /* ShortcutSettingsGroup.swift in Sources */,
 				100000000000000000000124 /* GeneralSettingsScreen.swift in Sources */,
 				400000000000000000000100 /* MenuBarSettingsScreen.swift in Sources */,
 				100000000000000000000126 /* RestOverlaySettingsScreen.swift in Sources */,
@@ -456,9 +470,11 @@
 				700000000000000000000003 /* ResetHaloCapture.swift in Sources */,
 				700000000000000000000005 /* SettingsResetTransition.swift in Sources */,
 				700000000000000000000007 /* SettingsRuleApplication.swift in Sources */,
+				BCB000000000000000000001 /* SettingsSidebarMotion.swift in Sources */,
 				100000000000000000000111 /* SettingsView.swift in Sources */,
 				CA1000000000000000000111 /* RestHistoryScreen.swift in Sources */,
 				CA2000000000000000000111 /* RestHistoryStyle.swift in Sources */,
+				B7E000000000000000000011 /* CarbonShortcutRegistrar.swift in Sources */,
 				100000000000000000000112 /* IdleMonitor.swift in Sources */,
 				100000000000000000000123 /* DisplayMirroringMonitor.swift in Sources */,
 				100000000000000000000117 /* LaunchAtLoginService.swift in Sources */,
@@ -589,7 +605,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -603,7 +619,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mercury.breather.debug;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 6.0;
@@ -617,7 +633,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -631,7 +647,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mercury.breather;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 6.0;

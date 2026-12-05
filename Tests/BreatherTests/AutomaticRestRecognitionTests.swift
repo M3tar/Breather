@@ -67,6 +67,86 @@ final class BreakSchedulerAutomaticRestTests: XCTestCase {
         notifications = nil
     }
 
+    func testShortcutReturnSettlesIdleBeforePausingExactlyOnce() {
+        store.settings.automaticRestMode = .lockSleepOrIdle
+        store.activateSavedRulesForCurrentCycle()
+        var events: [RestEvent] = []
+        scheduler.onResult = { events.append($0) }
+        idle.idleSeconds = 300
+        scheduler.tick()
+        idle.idleSeconds = 0
+        scheduler.performShortcut(.pause) { XCTFail("Unexpected panel action") }
+        XCTAssertEqual(events.map(\.source), [.automatic])
+        XCTAssertEqual(scheduler.state, .paused)
+        scheduler.tick()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(scheduler.state, .paused)
+    }
+
+    func testQueuedIdleSampleFollowingPopoverShortcutDoesNotRecordTwice() {
+        store.settings.automaticRestMode = .lockSleepOrIdle
+        store.activateSavedRulesForCurrentCycle()
+        var events: [RestEvent] = []
+        scheduler.onResult = { events.append($0) }
+        idle.idleSeconds = 305
+        scheduler.tick()
+        scheduler.performShortcut(.popover) {}
+        scheduler.tick() // The system still reports the sample from before the key press.
+        idle.idleSeconds = 0
+        scheduler.tick()
+        XCTAssertEqual(events.map(\.source), [.automatic])
+        clock.advance(305)
+        idle.idleSeconds = 305
+        scheduler.tick()
+        idle.idleSeconds = 0
+        scheduler.tick()
+        XCTAssertEqual(events.map(\.source), [.automatic, .automatic])
+    }
+
+    func testShortcutsRespectRestAndOverlappingProtection() {
+        var toggles = 0
+        scheduler.performShortcut(.popover) { toggles += 1 }
+        scheduler.performShortcut(.rest) { XCTFail() }
+        let id = scheduler.restSessionID
+        for action in ShortcutAction.allCases {
+            scheduler.performShortcut(action) { toggles += 1 }
+            XCTAssertEqual(scheduler.restSessionID, id)
+            XCTAssertTrue(scheduler.isResting)
+        }
+        scheduler.skipBreak()
+        scheduler.togglePause()
+        scheduler.setDisplayMirroringActive(true)
+        scheduler.setComputerActivity(ComputerActivityState(isLocked: true))
+        for action in ShortcutAction.allCases {
+            scheduler.performShortcut(action) { toggles += 1 }
+        }
+        XCTAssertTrue(scheduler.isUserPauseActive)
+        XCTAssertTrue(scheduler.isDisplayMirroringPauseActive)
+        XCTAssertTrue(scheduler.isComputerUnavailable)
+        XCTAssertEqual(toggles, 1)
+    }
+
+    func testShortcutResumesSnoozeAndRestartsUsingSavedRules() {
+        scheduler.startRestNow()
+        scheduler.snoozeBreak()
+        scheduler.tick()
+        let remaining = scheduler.remainingSeconds
+        scheduler.performShortcut(.pause) { XCTFail() }
+        scheduler.beginPauseAutoResume(until: clock.now.addingTimeInterval(600))
+        scheduler.performShortcut(.restart) { XCTFail() }
+        scheduler.performShortcut(.rest) { XCTFail() }
+        XCTAssertTrue(scheduler.isPaused)
+        scheduler.performShortcut(.pause) { XCTFail() }
+        XCTAssertEqual(scheduler.state, .snoozing)
+        XCTAssertEqual(scheduler.remainingSeconds, remaining)
+        XCTAssertNil(scheduler.pauseResumeSession)
+        store.rules.workDuration = 1800
+        scheduler.performShortcut(.restart) { XCTFail() }
+        XCTAssertEqual(scheduler.state, .working)
+        XCTAssertEqual(scheduler.remainingSeconds, 1800)
+        XCTAssertEqual(scheduler.consecutiveMissedBreaks, 1)
+    }
+
     func testAutomaticSettlementBoundariesAndReturnDate() {
         var events: [RestEvent] = []
         scheduler.onResult = { events.append($0) }
@@ -431,4 +511,111 @@ private final class AutomaticRestTestIdle: IdleTimeProviding { var idleSeconds: 
 private final class AutomaticRestTestNotifications: BreakNotificationSending {
     var sendCount = 0
     func sendPreBreakNotification(playSound: Bool, soundEffect: RestSoundEffect) { sendCount += 1 }
+}
+
+extension BreakSchedulerAutomaticRestTests {
+    func testMidnightLockedSnoozeUsesSameSettingsAtOneAndThreeHours() throws {
+        let start = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 23, minute: 58)))
+        for hours in [1, 3] {
+            clock.now = start
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let history = RestHistory(file: file, now: start)
+            scheduler.onResult = history.record
+            scheduler.onSnoozeUpdate = history.record
+            scheduler.startRestNow()
+            scheduler.snoozeBreak()
+            scheduler.setComputerActivity(ComputerActivityState(isLocked: true))
+            clock.advance(Double(hours * 3600))
+            history.refresh(at: clock.now)
+            scheduler.setComputerActivity(ComputerActivityState())
+            scheduler.setComputerActivity(ComputerActivityState())
+            let days = history.days(7).suffix(2)
+            XCTAssertEqual(days.map(\.snoozes), [1, 0])
+            XCTAssertEqual(days.map(\.completed), [0, hours == 1 ? 1 : 0])
+            XCTAssertEqual(days.map(\.skipped), [0, 0])
+            XCTAssertEqual(days.first?.rows.first?.date, start)
+            XCTAssertEqual(days.last?.rows.count, hours == 1 ? 1 : 0)
+            if hours == 1 {
+                XCTAssertEqual(days.last?.rows.first?.event.snooze?.elapsed, 0)
+                XCTAssertEqual(days.last?.rows.first?.date, clock.now)
+                XCTAssertTrue(days.last!.clean)
+            }
+        }
+    }
+}
+
+extension BreakSchedulerAutomaticRestTests {
+    func testStrictOverdueBoundaryRetainsOriginalThresholdAndExcludesFrozenTime() throws {
+        for threshold in [1500, 3900] {
+            store.rules.workDuration = Double(threshold)
+            store.settings.snoozeDuration = 900
+            store.activateSavedRulesForCurrentCycle()
+            var updates: [RestEvent] = []
+            scheduler.onSnoozeUpdate = { updates.append($0) }
+            scheduler.onResult = { updates.append($0) }
+            scheduler.startRestNow()
+            scheduler.snoozeBreak()
+            func tick(_ count: Int) {
+                for _ in 0..<count { clock.advance(1); scheduler.tick() }
+            }
+            tick(900)
+            XCTAssertEqual(scheduler.state, .resting)
+            scheduler.snoozeBreak()
+            scheduler.togglePause()
+            tick(3)
+            scheduler.continueUserPause()
+            scheduler.setComputerActivity(ComputerActivityState(isLocked: true))
+            tick(120)
+            scheduler.setComputerActivity(ComputerActivityState())
+            store.rules.workDuration = 1800
+            store.settings.snoozeDuration = 7200
+            scheduler.applyCurrentRulesToCurrentCycle()
+            tick(threshold - 900)
+            XCTAssertFalse(updates.contains { $0.source == .overdue })
+            tick(1)
+            let late = try XCTUnwrap(updates.last)
+            XCTAssertEqual(late.source, .overdue)
+            XCTAssertEqual(late.snooze?.clicks.count, 2)
+            XCTAssertEqual(late.snooze?.threshold, threshold)
+            XCTAssertEqual(late.snooze?.elapsed, threshold + 1)
+            XCTAssertEqual(late.date, clock.now)
+            XCTAssertEqual(scheduler.state, .snoozing)
+            scheduler.startRestNow()
+            tick(Int(store.currentCycleRules.shortBreakDuration))
+            let result = try XCTUnwrap(updates.last)
+            XCTAssertEqual(result.source, .countdown)
+            XCTAssertEqual(result.id, late.id)
+            XCTAssertEqual(result.snooze, late.snooze)
+        }
+    }
+
+    func testRoundEndsOnceWhenSwitchingToFullWorkCycle() throws {
+        for reason: RestSource in [.reset, .mirroringEnded, .timedPauseEnded, .ended] {
+            var updates: [RestEvent] = []
+            scheduler.onSnoozeUpdate = { updates.append($0) }
+            scheduler.startRestNow()
+            scheduler.snoozeBreak()
+            switch reason {
+            case .reset: scheduler.resetWorkCycle()
+            case .mirroringEnded:
+                scheduler.setDisplayMirroringActive(true)
+                scheduler.setDisplayMirroringActive(false)
+            case .timedPauseEnded:
+                scheduler.beginPauseAutoResume(until: clock.now.addingTimeInterval(60))
+                clock.advance(60)
+                scheduler.tick()
+            default:
+                scheduler.setDisplayMirroringActive(true)
+                scheduler.applyCurrentRulesToCurrentCycle()
+                XCTAssertEqual(updates.last?.source, .ended)
+                clock.advance(300)
+                scheduler.setDisplayMirroringActive(false)
+            }
+            scheduler.endSession()
+            XCTAssertEqual(updates.map(\.source), [.pending, reason])
+            XCTAssertEqual(Set(updates.map(\.id)).count, 1)
+            XCTAssertEqual(scheduler.state, .working)
+        }
+    }
 }

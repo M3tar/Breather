@@ -4,6 +4,18 @@ import Combine
 @MainActor
 final class RestOverlayAvailability: ObservableObject {
     @Published var isResting = false
+    @Published private(set) var blocksShortcuts = false
+    private var visibleSessions: Set<UUID> = []
+
+    func presented(_ id: UUID) {
+        visibleSessions.insert(id)
+        blocksShortcuts = true
+    }
+
+    func closed(_ id: UUID) {
+        visibleSessions.remove(id)
+        blocksShortcuts = !visibleSessions.isEmpty
+    }
 }
 
 /// One presentation, shared by every display. Real remaining time is supplied only

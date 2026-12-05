@@ -4,6 +4,7 @@ import SwiftUI
 
 @MainActor
 final class MenuBarController: NSObject {
+    private let overlayAvailability: RestOverlayAvailability
     private let statusItem: NSStatusItem
     private let scheduler: BreakScheduler
     private let updateMonitor: UpdateMonitor
@@ -19,9 +20,11 @@ final class MenuBarController: NSObject {
     init(
         scheduler: BreakScheduler,
         updateMonitor: UpdateMonitor,
+        overlayAvailability: RestOverlayAvailability,
         onOpenSettings: @escaping () -> Void,
         onQuit: @escaping () -> Void
     ) {
+        self.overlayAvailability = overlayAvailability
         self.scheduler = scheduler
         self.updateMonitor = updateMonitor
         self.onOpenSettings = onOpenSettings
@@ -69,13 +72,12 @@ final class MenuBarController: NSObject {
             .store(in: &cancellables)
     }
 
-    @objc private func togglePopover() {
+    @objc func togglePopover() {
         guard let button = statusItem.button else { return }
 
         if panel?.isVisible == true {
             closePopover()
         } else {
-            NSApp.activate(ignoringOtherApps: true)
             showPopover(relativeTo: button)
             installEventMonitor()
         }
@@ -105,6 +107,7 @@ final class MenuBarController: NSObject {
             rootView: MenuBarPanelView(
                 scheduler: scheduler,
                 updateMonitor: updateMonitor,
+                overlayAvailability: overlayAvailability,
                 onOpenSettings: { [weak self] in
                     self?.openSettings()
                 },
@@ -119,6 +122,21 @@ final class MenuBarController: NSObject {
 
         position(panel, relativeTo: button)
         panel.orderFrontRegardless()
+        // Sync hover after layout when the panel opens under a stationary pointer.
+        let content = panel.contentView
+        DispatchQueue.main.async { [weak panel, weak content] in
+            guard let panel, panel.isVisible, let content, panel.contentView === content else { return }
+            content.layoutSubtreeIfNeeded()
+            let pointer = NSEvent.mouseLocation
+            func updateTracking(in view: NSView) {
+                if let tracker = view as? MenuBarHoverTrackingView {
+                    tracker.synchronizePointer(at: pointer)
+                } else {
+                    view.subviews.forEach { updateTracking(in: $0) }
+                }
+            }
+            updateTracking(in: content)
+        }
     }
 
     private func makePanel() -> NSPanel {
@@ -131,6 +149,7 @@ final class MenuBarController: NSObject {
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
+        panel.acceptsMouseMovedEvents = true
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.level = .popUpMenu
@@ -215,9 +234,11 @@ final class MenuBarController: NSObject {
 
         localEventMonitor.map(NSEvent.removeMonitor)
         localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
-            if let panel = self?.panel, event.window !== panel {
+            // The status button handles its own mouse-up toggle. Closing on its
+            // mouse-down would turn a second click into another open.
+            if let self, let panel, event.window !== panel, event.window !== statusItem.button?.window {
                 Task { @MainActor in
-                    self?.closePopover()
+                    self.closePopover()
                 }
             }
             return event

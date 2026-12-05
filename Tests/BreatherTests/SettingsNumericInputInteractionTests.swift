@@ -5,6 +5,14 @@ import XCTest
 
 @MainActor
 final class SettingsNumericInputInteractionTests: XCTestCase {
+    func testNumericEditingUsesBlueCaretWithoutSystemFocusRing() throws {
+        let harness = try makeHarness(value: 30)
+        defer { close(harness.window) }
+        let editor = try beginEditing(harness.textField, in: harness.window)
+        XCTAssertEqual(harness.textField.focusRingType, .none)
+        XCTAssertEqual(editor.insertionPointColor, .systemBlue)
+    }
+
     func testPastedNonIntegerInputDoesNotChangeTheSavedValue() throws {
         let harness = try makeHarness(value: 90, range: 0...1800)
         defer { close(harness.window) }

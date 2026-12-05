@@ -22,6 +22,7 @@ struct RestHistoryPalette {
     var skipBar: Color { color(0xf76b15, 0xe6a06c) }
     var completeText: Color { color(0x0d3d38, 0xbbecdf) }
     var skipText: Color { color(0xcc4e00, 0xffb481) }
+    var snoozeText: Color { color(0x856397, 0xcdb9df) }
     var seal: Color { color(0x83b9b1, 0x73ab9c) }
     var glint: Color { color(0x83bcaf, 0xa5dfd4) }
     var rangeSelection: Color { color(0x006ad8, month ? 0x79b5ff : 0x65adff) }
@@ -44,12 +45,14 @@ struct RestHistoryPalette {
     }
 
     func wash(for day: RestDay, card: Bool) -> Color {
+        if day.completed == 0 && day.skipped == 0 {
+            if !card { return scheme == .dark ? color(0, 0x303237) : panel }
+            return day.rows.isEmpty ? color(0xf0f0f3, 0x303237) : color(0xf2e2fc, 0x3d224e)
+        }
         if scheme == .dark {
-            if day.events.isEmpty { return color(0, 0x303237) }
             if day.clean { return color(0, 0x285046) }
             return color(0, day.completed == 0 ? 0x553d30 : 0x344558)
         }
-        if day.events.isEmpty { return card ? slate : panel }
         if day.clean { return color(0xe0f8f3, 0x25483f) }
         if day.completed == 0 { return card ? color(0xfff1de, 0x302315) : color(0xffefd6, 0x302a27) }
         return card ? color(0xdfeaf4, 0x30404d) : color(0xe7eef5, 0x272a2d)
@@ -270,7 +273,7 @@ private struct RestSurfaceFinish: View {
             return pointer == nil ? 0 : 0.60
         }
         if palette.scheme == .dark { return pointer == nil ? 0.38 : 0.60 }
-        if day.completed > 0 && day.skipped > 0 { return pointer == nil ? 0.32 : 0.54 }
+        if day.completed > 0 && !day.clean { return pointer == nil ? 0.32 : 0.54 }
         return pointer == nil ? 0.72 : 0.96
     }
 
@@ -372,7 +375,9 @@ struct TiltedRestDetailCard<Card: View>: NSViewControllerRepresentable {
         let bounds = layer.bounds
         let dx = bounds.width * (0.5 - layer.anchorPoint.x)
         let dy = bounds.height * (0.5 - layer.anchorPoint.y)
-        let centered = RestCardTilt(pointer: pointer).transform(around: CGPoint(x: dx, y: dy))
+        // Tilt in the hosting layer's y-up coordinates. The pointer and foil use y down.
+        let layerPointer = pointer.map { UnitPoint(x: $0.x, y: 1 - $0.y) }
+        let centered = RestCardTilt(pointer: layerPointer).transform(around: CGPoint(x: dx, y: dy))
         guard !CATransform3DEqualToTransform(layer.transform, centered) else { return }
         if animated {
             let animation = CABasicAnimation(keyPath: "transform")
@@ -415,18 +420,17 @@ struct RestHistoryPointerArea: NSViewRepresentable {
 
 final class RestHistoryTrackingView: NSView {
     var changed: ((UnitPoint?) -> Void)?
-    private var area: NSTrackingArea?
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let area { removeTrackingArea(area) }
-        let next = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
-                                  owner: self, userInfo: nil)
-        addTrackingArea(next)
-        area = next
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        // inVisibleRect follows layout changes; install even before the first AppKit tracking pass.
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+                                       owner: self, userInfo: nil))
     }
+
+    required init?(coder: NSCoder) { nil }
 
     override func mouseMoved(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)

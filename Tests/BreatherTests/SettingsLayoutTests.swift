@@ -362,6 +362,271 @@ final class SettingsLayoutTests: XCTestCase {
         await controller.store.flush()
     }
 
+    func testGeneralSettingsContainsFourKeyboardAccessibleRecordersAlignedWithPickers() async throws {
+        let suite = "GeneralShortcuts.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let host = NSHostingView(rootView: GeneralSettingsScreen(
+            settingsStore: SettingsStore(userDefaults: defaults),
+            notificationService: LayoutTestNotificationService(), restSoundService: RestSoundService()
+        ).frame(width: 550, height: 920))
+        host.frame = NSRect(x: 0, y: 0, width: 550, height: 920)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.contentView = nil; window.close() }
+        try await Task.sleep(for: .milliseconds(60))
+        host.layoutSubtreeIfNeeded()
+        let controls = descendants(NSButton.self, in: host)
+        let recorders = controls.filter { $0.accessibilityIdentifier().hasPrefix("shortcut-recorder-") }
+        XCTAssertEqual(Set(recorders.map { $0.accessibilityIdentifier() }), Set([
+            "shortcut-recorder-rest", "shortcut-recorder-pause", "shortcut-recorder-restart", "shortcut-recorder-popover"
+        ]))
+        XCTAssertNotNil(controls.first { $0.accessibilityIdentifier() == "shortcut-settings-help" })
+        let picker = try XCTUnwrap(descendants(NSPopUpButton.self, in: host).first)
+        for button in recorders {
+            XCTAssertTrue(button.acceptsFirstResponder)
+            XCTAssertGreaterThanOrEqual(button.frame.width, 95)
+            XCTAssertEqual(button.convert(button.bounds, to: host).maxX,
+                           picker.convert(picker.bounds, to: host).maxX, accuracy: 2)
+        }
+    }
+
+    func testShortcutRecorderKeepsEditingOnConflictAndCancelsWhenFocusOrWindowLeaves() async throws {
+        let suite = "ShortcutRecorderFocus.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let controller = ShortcutController(defaults: defaults, registrar: TestHotKeys())
+        controller.start()
+        defer { controller.stop() }
+        let host = NSHostingView(rootView: ShortcutSettingsGroup(controller: controller)
+            .padding(20).frame(width: 550, height: 290, alignment: .topLeading))
+        host.frame = NSRect(x: 0, y: 0, width: 550, height: 290)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.contentView = nil; window.close() }
+        host.layoutSubtreeIfNeeded()
+        func button(_ id: String) throws -> NSButton {
+            try XCTUnwrap(descendants(NSButton.self, in: host).first { $0.accessibilityIdentifier() == id })
+        }
+        func event(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                           windowNumber: window.windowNumber, context: nil, characters: characters,
+                                           charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+        }
+
+        let rest = try button("shortcut-recorder-rest")
+        let pause = try button("shortcut-recorder-pause")
+        func visibleButtons() -> [NSButton] {
+            descendants(NSButton.self, in: host).filter { !$0.isHiddenOrHasHiddenAncestor }
+        }
+        let idleCount = visibleButtons().count
+        XCTAssertTrue(window.makeFirstResponder(rest))
+        rest.keyDown(with: try event(36, "\r"))
+        XCTAssertEqual(controller.recording, .rest)
+        XCTAssertEqual(visibleButtons().count, idleCount, "Recording keeps the same single input control")
+        NSApp.sendEvent(try event(53, "\u{1b}"))
+        XCTAssertNil(controller.recording)
+        rest.performClick(nil)
+        NSApp.sendEvent(try event(35, "p", .control))
+        XCTAssertEqual(controller.activeBinding(for: .rest)?.displayString, "⌃P")
+        rest.performClick(nil)
+        NSApp.sendEvent(try event(51, "\u{7f}"))
+        XCTAssertNil(controller.bindings[.rest])
+        rest.performClick(nil)
+        NSApp.sendEvent(try event(11, "b", .option))
+        XCTAssertEqual(controller.activeBinding(for: .rest)?.displayString, "⌥B")
+
+        pause.performClick(nil)
+        NSApp.sendEvent(try event(35, "p", .control))
+        XCTAssertEqual(controller.activeBinding(for: .pause)?.displayString, "⌃P")
+        pause.performClick(nil)
+        NSApp.sendEvent(try event(11, "b", .option))
+        XCTAssertEqual(controller.error, .duplicate(.rest))
+        XCTAssertEqual(controller.recording, .pause)
+        NSApp.sendEvent(try event(53, "\u{1b}"))
+        XCTAssertNil(controller.recording)
+        XCTAssertEqual(controller.activeBinding(for: .pause)?.displayString, "⌃P")
+
+        rest.performClick(nil)
+        XCTAssertTrue(window.makeFirstResponder(pause))
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertNil(controller.recording)
+        pause.performClick(nil)
+        NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: window)
+        XCTAssertNil(controller.recording)
+        window.makeFirstResponder(pause)
+        pause.performClick(nil)
+        NSApp.sendEvent(try event(35, "p", .control))
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(pause.title, "⌃P")
+        // The adjacent reset button mutates the controller outside the recorder itself.
+        controller.clear(.pause)
+        try await Task.sleep(for: .milliseconds(50))
+        host.layoutSubtreeIfNeeded()
+        XCTAssertEqual(pause.title, L.tr("未设置"))
+        XCTAssertEqual(pause.accessibilityValue() as? String, L.tr("未设置"))
+    }
+
+    func testShortcutGroupRendersAtNarrowWidthAcrossLanguagesAndAppearances() async throws {
+        let originalLanguage = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
+        defer { restoreLanguage(originalLanguage) }
+        let suite = "ShortcutGroupLayout.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let controller = ShortcutController(defaults: defaults, registrar: TestHotKeys())
+        controller.start()
+        defer { controller.stop() }
+        controller.beginRecording(.rest)
+        controller.record(try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .option,
+            timestamp: 0, windowNumber: 0, context: nil, characters: "b", charactersIgnoringModifiers: "b",
+            isARepeat: false, keyCode: 11)))
+        controller.beginRecording(.pause)
+        controller.record(try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .control,
+            timestamp: 0, windowNumber: 0, context: nil, characters: "p", charactersIgnoringModifiers: "p",
+            isARepeat: false, keyCode: 35)))
+        for language in [AppLanguage.simplifiedChinese, .traditionalChinese, .english] {
+            UserDefaults.standard.set(language.rawValue, forKey: AppLanguage.preferenceKey)
+            LocalizationRefresh.shared.refresh()
+            for scheme in [ColorScheme.light, .dark] {
+                let width: CGFloat = scheme == .light ? 790 : (language == .english ? 355 : 470)
+                let host = NSHostingView(rootView: ShortcutSettingsGroup(controller: controller)
+                    .padding(20).frame(width: width, alignment: .topLeading)
+                    .background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme))
+                host.frame.size = host.fittingSize
+                let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+                window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+                window.isReleasedWhenClosed = false
+                window.contentView = host
+                defer { window.contentView = nil; window.close() }
+                try await Task.sleep(for: .milliseconds(40))
+                host.layoutSubtreeIfNeeded()
+                let pause = try XCTUnwrap(descendants(NSButton.self, in: host).first {
+                    $0.accessibilityIdentifier() == "shortcut-recorder-pause"
+                })
+                let firstRow = try XCTUnwrap(descendants(NSButton.self, in: host).first {
+                    $0.accessibilityIdentifier() == "shortcut-recorder-rest"
+                })
+                let nextRow = try XCTUnwrap(descendants(NSButton.self, in: host).first {
+                    $0.accessibilityIdentifier() == "shortcut-recorder-restart"
+                })
+                let originalRowDistance = abs(nextRow.convert(nextRow.bounds, to: pause).midY - pause.bounds.midY)
+                let originalFrame = pause.convert(pause.bounds, to: firstRow)
+                let mouse = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown,
+                    location: pause.convert(NSPoint(x: pause.bounds.midX, y: pause.bounds.midY), to: nil),
+                    modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                pause.mouseDown(with: mouse)
+                XCTAssertTrue(window.firstResponder === pause)
+                XCTAssertFalse(pause.isHighlighted, "A mouse click starts recording without a pressed flash")
+                controller.record(try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero,
+                    modifierFlags: .option, timestamp: 0, windowNumber: window.windowNumber,
+                    context: nil, characters: "b", charactersIgnoringModifiers: "b", isARepeat: false, keyCode: 11)))
+                try await Task.sleep(for: .milliseconds(40))
+                host.frame.size = host.fittingSize
+                host.layoutSubtreeIfNeeded()
+                XCTAssertEqual(controller.error, .duplicate(.rest))
+                let rowDistance = abs(nextRow.convert(nextRow.bounds, to: pause).midY - pause.bounds.midY)
+                if scheme == .light {
+                    XCTAssertEqual(rowDistance, originalRowDistance, accuracy: 0.5)
+                }
+                if width == 355 {
+                    XCTAssertGreaterThan(rowDistance, originalRowDistance)
+                }
+                let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                host.cacheDisplay(in: host.bounds, to: bitmap)
+                let rest = try XCTUnwrap(descendants(NSButton.self, in: host).first {
+                    $0.accessibilityIdentifier() == "shortcut-recorder-rest"
+                })
+                func bezelFill(_ button: NSButton) throws -> NSColor {
+                    let rect = button.convert(button.bounds, to: host)
+                    let top = host.isFlipped ? rect.minY : host.bounds.height - rect.maxY
+                    let x = Int(((rect.minX + 4) / host.bounds.width) * CGFloat(bitmap.pixelsWide))
+                    let y = Int(((top + rect.height / 2) / host.bounds.height) * CGFloat(bitmap.pixelsHigh))
+                    return try XCTUnwrap(bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+                }
+                let placeholder = try XCTUnwrap(descendants(NSButton.self, in: host).first {
+                    $0.accessibilityIdentifier() == "shortcut-recorder-popover"
+                })
+                func strongestTitleContrast(in button: NSButton) throws -> CGFloat {
+                    let rect = button.convert(button.bounds, to: host)
+                    let midY = host.isFlipped ? rect.midY : host.bounds.height - rect.midY
+                    let sx = CGFloat(bitmap.pixelsWide) / host.bounds.width
+                    let sy = CGFloat(bitmap.pixelsHigh) / host.bounds.height
+                    let xRange = Int((rect.minX + 8) * sx)..<Int((rect.maxX - 8) * sx)
+                    let yRange = Int((midY - 5) * sy)..<Int((midY + 5) * sy)
+                    let background = try XCTUnwrap(bitmap.colorAt(x: xRange.lowerBound, y: Int(midY * sy))?.usingColorSpace(.sRGB))
+                    var strongest: CGFloat = 0
+                    for x in xRange {
+                        for y in yRange {
+                            guard let pixel = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                            strongest = max(strongest, abs(pixel.greenComponent - background.greenComponent))
+                        }
+                    }
+                    return strongest
+                }
+                XCTAssertGreaterThan(try strongestTitleContrast(in: rest),
+                                     try strongestTitleContrast(in: placeholder) + 0.10,
+                                     "The saved shortcut should have stronger text than the unbound placeholder")
+                XCTAssertEqual(pause.title, L.tr("按下快捷键…"))
+                XCTAssertEqual(pause.convert(pause.bounds, to: firstRow), originalFrame)
+                XCTAssertEqual(pause.focusRingType, .none, "Use the static neutral keyboard outline instead of the animated system ring")
+                let activeFill = try bezelFill(pause)
+                let idleFill = try bezelFill(rest)
+                let colorDifference = abs(activeFill.greenComponent - idleFill.greenComponent)
+                XCTAssertGreaterThan(colorDifference, 0.015, "Recording has a subtle neutral surface change")
+                XCTAssertLessThan(colorDifference, 0.2)
+                XCTAssertGreaterThan(try strongestTitleContrast(in: rest), try strongestTitleContrast(in: pause) + 0.10)
+                let recorders = descendants(NSButton.self, in: host).filter {
+                    $0.accessibilityIdentifier().hasPrefix("shortcut-recorder-")
+                }
+                XCTAssertEqual(recorders.count, 4)
+                for button in recorders {
+                    XCTAssertNil(button.toolTip)
+                    XCTAssertFalse((button.accessibilityLabel() ?? "").isEmpty)
+                    XCTAssertTrue(host.bounds.contains(button.convert(button.bounds, to: host)))
+                }
+                if let directory = ProcessInfo.processInfo.environment["BREATHER_SHORTCUT_CAPTURE_DIR"] {
+                    let name = "settings-\(language.rawValue)-\(scheme == .dark ? "dark" : "light").png"
+                    try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                        .write(to: URL(fileURLWithPath: directory).appendingPathComponent(name))
+                }
+                func outlineSample(in image: NSBitmapImageRep) throws -> NSColor {
+                    let rect = pause.convert(pause.bounds, to: host)
+                    let top = host.isFlipped ? rect.minY : host.bounds.height - rect.maxY
+                    let x = Int(rect.midX * CGFloat(image.pixelsWide) / host.bounds.width)
+                    let y = Int((top + 1) * CGFloat(image.pixelsHigh) / host.bounds.height)
+                    return try XCTUnwrap(image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+                }
+                func snapshot() throws -> NSBitmapImageRep {
+                    let image = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                    host.cacheDisplay(in: host.bounds, to: image)
+                    return image
+                }
+                let pointerOutline = try outlineSample(in: bitmap)
+                XCTAssertLessThan(abs(pointerOutline.blueComponent - pointerOutline.redComponent), 0.08)
+                NSApp.sendEvent(try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                    timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                    characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
+                XCTAssertNil(controller.recording)
+                XCTAssertTrue(window.firstResponder === pause)
+                try await Task.sleep(for: .milliseconds(30))
+                host.layoutSubtreeIfNeeded()
+                let pointerIdle = try outlineSample(in: snapshot())
+                XCTAssertLessThan(abs(pointerIdle.blueComponent - pointerIdle.redComponent), 0.08)
+                XCTAssertTrue(window.makeFirstResponder(rest))
+                rest.nextKeyView = pause
+                window.selectKeyView(following: rest)
+                XCTAssertTrue(window.firstResponder === pause, "Tab traversal should reach the recorder")
+                let keyboardOutline = try outlineSample(in: snapshot())
+                XCTAssertLessThan(abs(keyboardOutline.blueComponent - keyboardOutline.redComponent), 0.08)
+                XCTAssertGreaterThan(abs(pointerIdle.greenComponent - keyboardOutline.greenComponent), 0.08,
+                                     "Keyboard navigation shows a distinct static neutral outline")
+            }
+        }
+    }
+
     func testNotificationSettingsStatesKeepSystemEntryAcrossLanguages() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["BREATHER_WINDOW_TEST"] == "1")
         let previous = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
@@ -397,10 +662,13 @@ final class SettingsLayoutTests: XCTestCase {
                     try await Task.sleep(for: .milliseconds(180))
                     host.layoutSubtreeIfNeeded()
                     if language == .english {
-                        let text = try recognizedText(in: host).compactMap {
-                            $0.topCandidates(1).first?.string
-                        }.joined(separator: " ")
-                        XCTAssertTrue(text.contains(L.tr("打开系统设置…").replacingOccurrences(of: "…", with: "")))
+                        let observations = try recognizedText(in: host)
+                        let text = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+                        // Vision sometimes merges the button and status into one line.
+                        let settingsTitle = L.tr("打开系统设置…").replacingOccurrences(of: "…", with: "")
+                        XCTAssertTrue(observations.contains { line in
+                            line.topCandidates(2).contains { $0.string.contains(settingsTitle) }
+                        }, "Missing system settings button for \(status) at width \(width)")
                         XCTAssertTrue(text.contains(L.tr("重新检测")))
                         XCTAssertTrue(text.contains(status.title))
                         XCTAssertFalse(text.contains("Request permission"))
