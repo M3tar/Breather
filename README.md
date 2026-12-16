@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://breather.m3tar.party/en/"><strong>Visit the Breather website</strong></a>
+  <a href="https://breather.m3tar.party/en/"><strong>Website</strong></a>
 </p>
 
 <p align="center">
