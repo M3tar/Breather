@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  <a href="https://breather.m3tar.party/en/"><strong>Visit the Breather website</strong></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/M3tar/Breather/releases/latest"><strong>Download Breather DMG</strong></a> / <a href="#install-with-homebrew">Install with Homebrew</a> / <a href="#release-history">Release history</a>
 </p>
 
