@@ -286,6 +286,7 @@ Each row covers the main changes. Follow a version link for full release notes a
 
 | Version | Main changes |
 | --- | --- |
+| [0.9.0](https://github.com/M3tar/Breather/releases/tag/v0.9.0) | Lock your Mac during a break, even in Strict Mode. Open the Breather website from About. Fixes a one-second menu bar countdown lag, extra scroll bars in break details and update summaries, and an oversized square Launchpad icon on macOS 15. |
 | [0.8.0](https://github.com/M3tar/Breather/releases/tag/v0.8.0) | The 7-day chart and 30-day calendar mark days when every break was snoozed. Break details show snooze counts, total snooze time, and whether a timed-out break was taken later. Adds customizable global shortcuts and monochrome settings sidebar icons. |
 | [0.7.0](https://github.com/M3tar/Breather/releases/tag/v0.7.0) | Adds break history, **I just took a break**, and a summary of what’s new in the Settings sidebar after an upgrade. Fixes rain freezing during long breaks and the Pixel Stroll dinosaur stopping early. Full-screen breaks now fade in more smoothly. |
 | [0.6.0](https://github.com/M3tar/Breather/releases/tag/v0.6.0) | Export and clear runtime logs; restore default settings for Schedule, Menu bar, or Break screen separately. Set automatic breaks in seconds and apply related settings together. Adds an update-check fallback, clearer theme previews, separate train animation speeds, and improved action feedback. |
