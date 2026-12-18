@@ -48,6 +48,7 @@
 		100000000000000000000113 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000013 /* NotificationService.swift */; };
 		100000000000000000000115 /* RestSoundService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000016 /* RestSoundService.swift */; };
 		100000000000000000000116 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000017 /* Assets.xcassets */; };
+		B90000000000000000000001 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000002 /* AppIcon.icon */; };
 		100000000000000000000117 /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000018 /* LaunchAtLoginService.swift */; };
 		100000000000000000000118 /* Sounds in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000019 /* Sounds */; };
 		100000000000000000000119 /* Backgrounds in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000020 /* Backgrounds */; };
@@ -124,6 +125,7 @@
 		100000000000000000000013 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		100000000000000000000016 /* RestSoundService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestSoundService.swift; sourceTree = "<group>"; };
 		100000000000000000000017 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B90000000000000000000002 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Sources/AppIcon.icon; sourceTree = SOURCE_ROOT; };
 		100000000000000000000018 /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
 		100000000000000000000019 /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sounds; sourceTree = "<group>"; };
 		100000000000000000000020 /* Backgrounds */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Backgrounds; sourceTree = "<group>"; };
@@ -174,6 +176,7 @@
 			files = (
 				600000000000000000000005 /* Looseleaf in Resources */,
 				100000000000000000000116 /* Assets.xcassets in Resources */,
+				B90000000000000000000001 /* AppIcon.icon in Resources */,
 				300000000000000000000003 /* Localizable.strings in Resources */,
 				100000000000000000000119 /* Backgrounds in Resources */,
 				100000000000000000000118 /* Sounds in Resources */,
@@ -347,6 +350,7 @@
 			children = (
 				600000000000000000000006 /* Looseleaf */,
 				100000000000000000000017 /* Assets.xcassets */,
+				B90000000000000000000002 /* AppIcon.icon */,
 				300000000000000000000004 /* Localizable.strings */,
 				100000000000000000000020 /* Backgrounds */,
 				200000000000000000000012 /* Video */,
@@ -605,7 +609,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -619,7 +623,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mercury.breather.debug;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 6.0;
@@ -633,7 +637,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -647,7 +651,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mercury.breather;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 6.0;

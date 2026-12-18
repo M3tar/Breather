@@ -44,24 +44,8 @@ final class MenuBarController: NSObject {
             updateStatusItem()
         }
 
-        scheduler.$remainingSeconds
-            .combineLatest(scheduler.$state)
-            .sink { [weak self] _ in
-                self?.updateStatusItem()
-            }
-            .store(in: &cancellables)
-
-        scheduler.$pauseResumeRemainingSeconds
-            .combineLatest(scheduler.$pauseReasons)
-            .sink { [weak self] _ in
-                self?.updateStatusItem()
-            }
-            .store(in: &cancellables)
-
-        scheduler.settingsStore.$settings
-            .sink { [weak self] _ in
-                self?.updateStatusItem()
-            }
+        Self.statusItemChanges(for: scheduler)
+            .sink { [weak self] in self?.updateStatusItem() }
             .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
@@ -70,6 +54,16 @@ final class MenuBarController: NSObject {
                 self?.closePopover()
             }
             .store(in: &cancellables)
+    }
+
+    static func statusItemChanges(for scheduler: BreakScheduler) -> AnyPublisher<Void, Never> {
+        scheduler.$remainingSeconds
+            .combineLatest(scheduler.$state, scheduler.$pauseResumeRemainingSeconds, scheduler.$pauseReasons)
+            .combineLatest(scheduler.settingsStore.$settings)
+            .map { _ in () }
+            // @Published emits in willSet. Read the title and icon after the new values are stored.
+            .receive(on: DispatchQueue.main)
+            .eraseToAnyPublisher()
     }
 
     @objc func togglePopover() {

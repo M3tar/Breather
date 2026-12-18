@@ -208,6 +208,12 @@ struct ScheduleSettingsScreen: View {
             ) {
                 DurationStepper(value: recoveryNudgeThresholdBinding, range: 2...6, unit: L.tr("次"))
             }
+
+            SettingsDivider()
+
+            SettingsRow(title: L.tr("显示锁屏按钮")) {
+                SettingsSwitch(L.tr("显示锁屏按钮"), isOn: settingsBinding(\.showRestLockButton))
+            }
         }
     }
 

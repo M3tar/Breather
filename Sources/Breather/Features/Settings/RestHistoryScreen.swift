@@ -562,7 +562,7 @@ private struct RestHistoryEventList: View {
                 .onPreferenceChange(RestRowHeights.self) { rowHeights = $0 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .accessibilityLabel(L.tr("当日逐条记录"))
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentSize.height - geometry.visibleRect.maxY > 0.5

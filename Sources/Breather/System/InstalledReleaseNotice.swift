@@ -7,6 +7,13 @@ struct InstalledReleaseNotes {
 
     static func bundled(for version: String) -> Self? {
         switch version {
+        case "0.9.0":
+            Self(version: version, highlights: [
+                "休息时可一键锁屏，严格模式下也能使用。",
+                "可从「关于」打开 Breather 官网。",
+                "修复菜单栏倒计时有时慢一秒的问题。",
+                "修复休息明细和更新摘要中多余的滚动条。",
+            ])
         case "0.8.0":
             Self(version: version, highlights: [
                 "7 天和 30 天视图用“时钟”标记「全部延后」的日期。",

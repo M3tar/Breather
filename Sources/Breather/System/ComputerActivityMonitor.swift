@@ -6,6 +6,18 @@ import CoreGraphics
 /// session key are undocumented system signals, kept together at this boundary.
 @MainActor
 final class ComputerActivityMonitor {
+    /// Resolve the private login framework only on demand. System notifications
+    /// drive the scheduler just as they do for a lock initiated from the Apple menu.
+    static func requestScreenLock() -> Bool {
+        guard let framework = dlopen("/System/Library/PrivateFrameworks/login.framework/login", RTLD_LAZY) else {
+            return false
+        }
+        defer { dlclose(framework) }
+        guard let symbol = dlsym(framework, "SACLockScreenImmediate") else { return false }
+        let lock = unsafeBitCast(symbol, to: (@convention(c) () -> Int32).self)
+        return lock() == 0
+    }
+
     enum Event: String, Sendable {
         case sleep, wake, lock, unlock, sessionActive, sessionInactive
     }

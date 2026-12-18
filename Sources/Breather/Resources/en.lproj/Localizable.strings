@@ -29,6 +29,10 @@
 "休息提醒已暂停" = "Break reminders are paused";
 "休息操作" = "Break controls";
 "休息界面" = "Break screen";
+"显示锁屏按钮" = "Show Lock Screen button";
+"好" = "OK";
+"锁屏" = "Lock Screen";
+"无法锁屏，请按 Control-Command-Q 锁屏。" = "Couldn’t lock the screen. Press Control-Command-Q to lock it.";
 "休息界面过渡动画" = "Break screen transitions";
 "休息结束后可预览" = "Preview is available after this break";
 "休息结束后开始工作" = "Work up next";
@@ -151,6 +155,8 @@
 "滑动刻度" = "Sliding ticks";
 "点击检查 GitHub 上发布的正式版本。" = "Check for a newer stable release on GitHub.";
 "烟熏玉石" = "Smoked Jade";
+"官方网站" = "Website";
+"留点时间给自己。" = "Take a moment for yourself.";
 "版本" = "Version";
 "特殊物品" = "Special Item";
 "瓶音" = "Bottle";
@@ -416,6 +422,10 @@
 "自动计为休息.restHistory" = "Counted as an automatic break";
 "跳过休息.restHistory" = "Break skipped";
 
+"休息时可一键锁屏，严格模式下也能使用。" = "Lock your Mac during a break, even in Strict Mode.";
+"可从「关于」打开 Breather 官网。" = "Open the Breather website from About.";
+"修复菜单栏倒计时有时慢一秒的问题。" = "Fixed a one-second lag in the menu bar countdown.";
+"修复休息明细和更新摘要中多余的滚动条。" = "Removed unwanted scroll bars from break details and update summaries.";
 "7 天和 30 天视图用“时钟”标记「全部延后」的日期。" = "A clock icon marks days when every break was snoozed in the 7-day and 30-day views.";
 "休息明细显示延后次数、累计延后时间，以及超时后是否已补休。" = "Break details show snooze counts, total snooze time, and whether you took a break after a timeout.";
 "现在可以在「通用」中自定义全局快捷键。" = "You can now customize global shortcuts in General.";

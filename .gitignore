@@ -5,6 +5,7 @@ DerivedData/
 dist/
 *.xcuserstate
 xcuserdata/
+/Breather.xcodeproj/project.xcworkspace/
 
 # Local generated previews, media exports, and their caches.
 # Keep referenced documentation assets under planning/figures/ instead.

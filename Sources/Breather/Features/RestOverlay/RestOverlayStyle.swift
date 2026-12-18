@@ -81,6 +81,7 @@ struct RestOverlayBackgroundView: View {
 struct RestOverlayActionButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let style: RestOverlayStyle
+    var fillsColumn = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -88,6 +89,7 @@ struct RestOverlayActionButtonStyle: ButtonStyle {
             .foregroundStyle(style.buttonText)
             .lineLimit(1)
             .padding(.horizontal, 16)
+            .frame(maxWidth: fillsColumn ? .infinity : nil)
             .frame(height: 32)
             .background(
                 Capsule()

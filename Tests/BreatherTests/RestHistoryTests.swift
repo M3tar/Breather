@@ -95,6 +95,45 @@ final class RestHistoryTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode([RestEvent].self, from: Data(contentsOf: file)), [])
     }
 
+    private func findScroll(in view: NSView) -> NSScrollView? {
+        if let scroll = view as? NSScrollView { return scroll }
+        for child in view.subviews {
+            if let scroll = findScroll(in: child) { return scroll }
+        }
+        return nil
+    }
+
+    // With a trackpad, run XCTest with -AppleShowScrollBars Always to exercise persistent scroll bars.
+    func testWeekDetailScrollsWithoutShowingAnIndicator() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 7)))
+        let now = try XCTUnwrap(calendar.date(byAdding: .day, value: 5, to: day))
+        let history = RestHistory(file: directory.appendingPathComponent("history.json"), now: now)
+        for index in 0..<14 {
+            let date = day.addingTimeInterval(Double(3600 * index))
+            history.record(RestEvent(id: UUID(), date: date, source: index % 7 == 6 ? .skipped : .countdown))
+        }
+        let host = NSHostingView(rootView: RestHistoryScreen(range: 7, selection: day).environmentObject(history))
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 955, height: 695),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.orderOut(nil); window.contentView = nil; window.close() }
+        try await Task.sleep(for: .milliseconds(300))
+        let scroll = try XCTUnwrap(findScroll(in: host))
+        XCTAssertFalse(scroll.hasVerticalScroller)
+        XCTAssertEqual(scroll.contentView.bounds.height, 8.5 * 30, accuracy: 0.5)
+        let wheel = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
+                                          wheelCount: 1, wheel1: -90, wheel2: 0, wheel3: 0))
+        scroll.scrollWheel(with: try XCTUnwrap(NSEvent(cgEvent: wheel)))
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertGreaterThan(scroll.contentView.bounds.minY, 0)
+        XCTAssertFalse(scroll.hasVerticalScroller)
+    }
+
     func testMonthWith24EventsCanScrollToLastRow() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -144,9 +183,6 @@ final class RestHistoryTests: XCTestCase {
         window.orderFront(nil)
         defer { window.orderOut(nil); window.contentView = nil; window.close() }
         try await Task.sleep(for: .milliseconds(600))
-        func scrollViews(in view: NSView) -> [NSScrollView] {
-            (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap { scrollViews(in: $0) }
-        }
         func pointerArea(in view: NSView) -> RestHistoryTrackingView? {
             if let area = view as? RestHistoryTrackingView, area.bounds.height > 44 { return area }
             return view.subviews.lazy.compactMap { pointerArea(in: $0) }.first
@@ -202,7 +238,7 @@ final class RestHistoryTests: XCTestCase {
                 .write(to: URL(fileURLWithPath: destination).appendingPathComponent(name + ".png"))
         }
         try await captureComposited("card-hover")
-        let scroll = try XCTUnwrap(scrollViews(in: host).first)
+        let scroll = try XCTUnwrap(findScroll(in: host))
         XCTAssertFalse(scroll.hasVerticalScroller)
         XCTAssertEqual(scroll.contentView.bounds.height, 4.5 * 30, accuracy: 0.5)
         let cardLayer = try XCTUnwrap(sequence(first: try XCTUnwrap(scroll.layer), next: { $0.superlayer })
@@ -220,6 +256,7 @@ final class RestHistoryTests: XCTestCase {
         target.scrollWheel(with: try XCTUnwrap(NSEvent(cgEvent: wheel)))
         try await Task.sleep(for: .milliseconds(250))
         XCTAssertGreaterThan(scroll.contentView.bounds.minY, 0)
+        XCTAssertFalse(scroll.hasVerticalScroller)
         XCTAssertTrue(CATransform3DEqualToTransform(cardLayer.transform, hoveredTransform))
         try await captureComposited("card-hover-scrolled")
         area.mouseExited(with: move)
@@ -253,10 +290,10 @@ final class RestHistoryTests: XCTestCase {
         window.makeKeyAndOrderFront(nil)
         try clickDay(CGPoint(x: 205, y: 345))
         try await Task.sleep(for: .milliseconds(600))
-        XCTAssertLessThan(try XCTUnwrap(scrollViews(in: host).first?.documentView).bounds.height, 140)
+        XCTAssertLessThan(try XCTUnwrap(findScroll(in: host)?.documentView).bounds.height, 140)
         try clickDay(CGPoint(x: 205, y: 250))
         try await Task.sleep(for: .milliseconds(600))
-        XCTAssertEqual(try XCTUnwrap(scrollViews(in: host).first).contentView.bounds.minY, 0, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(findScroll(in: host)).contentView.bounds.minY, 0, accuracy: 1)
         if ProcessInfo.processInfo.environment["BREATHER_HISTORY_EVIDENCE"] != nil {
             for (name, date, scheme, range) in [
                 ("calendar-mixed-dark", selected, ColorScheme.dark, 30),
@@ -309,10 +346,6 @@ final class RestHistoryTests: XCTestCase {
         window.contentView = host
         window.orderFront(nil)
         defer { window.orderOut(nil); window.contentView = nil; window.close() }
-        func findScroll(in view: NSView) -> NSScrollView? {
-            if let scroll = view as? NSScrollView { return scroll }
-            return view.subviews.lazy.compactMap { findScroll(in: $0) }.first
-        }
         for language in [AppLanguage.simplifiedChinese, .traditionalChinese, .english] {
             defaults.set(language.rawValue, forKey: AppLanguage.preferenceKey)
             host.rootView = AnyView(RestHistoryScreen(range: 30).environmentObject(history).id(language))
@@ -329,7 +362,8 @@ final class RestHistoryTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(200))
         let page = try XCTUnwrap(findScroll(in: host))
         let pageDocument = try XCTUnwrap(page.documentView)
-        let list = try XCTUnwrap(pageDocument.subviews.lazy.compactMap { findScroll(in: $0) }.first)
+        let list = try XCTUnwrap(findScroll(in: pageDocument))
+        XCTAssertFalse(list.hasVerticalScroller)
         let bottom = pageDocument.bounds.height - page.contentView.bounds.height
         XCTAssertGreaterThan(bottom, 0)
         page.contentView.scroll(to: CGPoint(x: 0, y: bottom))

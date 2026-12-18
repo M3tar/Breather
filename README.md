@@ -131,6 +131,8 @@ Already stepped away right before a reminder appears? Choose **I just took a bre
 
 Nine scenes for different kinds of pauses. Choose a theme, prompts, and sounds in **Settings → Break screen**. Use **Full-screen preview** at the bottom to experience the animation at any time without affecting your work timer.
 
+The Lock Screen button is on by default. You can hide it in **Settings → Schedule → Break controls**. Your automatic rest settings determine whether time spent locked counts as a completed break.
+
 <p align="center">
   <a href="screenshots/rest-pixel-stroll-light.en.png"><img src="screenshots/rest-pixel-stroll-light.en.png" width="48%" alt="Pixel Stroll full-screen break in light appearance"></a>
   <a href="screenshots/rest-pixel-stroll-dark.en.png"><img src="screenshots/rest-pixel-stroll-dark.en.png" width="48%" alt="Pixel Stroll full-screen break in dark appearance"></a>
@@ -330,13 +332,15 @@ xcodebuild \
   build
 ```
 
-Create a compressed release DMG:
+Create a compressed release DMG. The first two commands set up the Finder layout tools once per checkout. They are only needed for packaging.
 
 ```sh
-./scripts/build-dmg.sh 0.8.0
+python3 -m venv build/dmg-tools
+build/dmg-tools/bin/python -m pip install ds-store==1.3.4 mac-alias==2.2.4
+./scripts/build-dmg.sh 0.9.0
 ```
 
-The artifact is written to `dist/Breather-0.8.0.dmg`. On a development Mac with stale release registrations, inspect and repair LaunchServices with:
+The artifact is written to `dist/Breather-0.9.0.dmg`. On a development Mac with stale release registrations, inspect and repair LaunchServices with:
 
 ```sh
 ./scripts/reset-local-release-registration.sh --dry-run

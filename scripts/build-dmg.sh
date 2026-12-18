@@ -29,10 +29,24 @@ DMG_PATH="$DIST_DIR/$APP_NAME-$VERSION.dmg"
 MODULE_CACHE="$ROOT_DIR/build/ModuleCache"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 DMG_ROOT=""
+MOUNT=""
+
+LAYOUT_PYTHON="$ROOT_DIR/build/dmg-tools/bin/python"
+if [[ ! -x "$LAYOUT_PYTHON" ]]; then
+  LAYOUT_PYTHON=python3
+fi
+if ! "$LAYOUT_PYTHON" -c 'import ds_store, mac_alias' 2>/dev/null; then
+  echo "Install the DMG tools in a virtual environment (see README): python3 -m pip install ds-store==1.3.4 mac-alias==2.2.4" >&2
+  exit 1
+fi
 
 cleanup() {
   local registered_app
-  for registered_app in "$INTERMEDIATE_APP_PATH" "${DMG_ROOT:+$DMG_ROOT/$APP_NAME.app}"; do
+  if [[ -n "$MOUNT" ]] && ! hdiutil detach "$MOUNT"; then
+    echo "Could not detach $MOUNT. Preserving $DMG_ROOT for recovery." >&2
+    return
+  fi
+  for registered_app in "$INTERMEDIATE_APP_PATH" "${DMG_ROOT:+$DMG_ROOT/contents/$APP_NAME.app}"; do
     if [[ -n "$registered_app" ]]; then
       "$LSREGISTER" -u "$registered_app" >/dev/null 2>&1 || true
     fi
@@ -77,24 +91,26 @@ fi
 
 echo "==> Preparing DMG contents"
 DMG_ROOT="$(mktemp -d "$DIST_DIR/.dmg-root.XXXXXX")"
-ditto "$APP_PATH" "$DMG_ROOT/$APP_NAME.app"
-ln -s /Applications "$DMG_ROOT/Applications"
+CONTENTS="$DMG_ROOT/contents"
+mkdir -p "$CONTENTS/.background"
+ditto "$APP_PATH" "$CONTENTS/$APP_NAME.app"
+ln -s /Applications "$CONTENTS/Applications"
+cp "$ROOT_DIR/scripts/dmg-background.tiff" "$CONTENTS/.background/sky.tiff"
 
-rm -f "$DMG_PATH"
+echo "==> Configuring Finder layout"
+hdiutil create -volname "$APP_NAME" -fs HFS+ -srcfolder "$CONTENTS" \
+  -format UDRW "$DMG_ROOT/layout.dmg"
+hdiutil attach -nobrowse -noautoopen -mountpoint "$DMG_ROOT/mount" "$DMG_ROOT/layout.dmg"
+MOUNT="$DMG_ROOT/mount"
+"$LAYOUT_PYTHON" "$ROOT_DIR/scripts/dmg-layout.py" "$MOUNT"
+hdiutil detach "$MOUNT"
+MOUNT=""
 
 echo "==> Creating $DMG_PATH"
-hdiutil create \
-  -volname "$APP_NAME" \
-  -srcfolder "$DMG_ROOT" \
-  -ov \
-  -format UDZO \
-  "$DMG_PATH"
-
-echo "==> Verifying DMG container"
-hdiutil verify "$DMG_PATH"
-
-echo "==> Verifying app bundle"
+hdiutil convert "$DMG_ROOT/layout.dmg" -format UDZO -o "$DMG_ROOT/final.dmg"
+hdiutil verify "$DMG_ROOT/final.dmg"
 codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+mv -f "$DMG_ROOT/final.dmg" "$DMG_PATH"
 
 echo
 echo "Done:"

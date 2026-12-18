@@ -6,6 +6,43 @@ import XCTest
 
 @MainActor
 final class SettingsLayoutTests: XCTestCase {
+    func testLegacyAppIconsIncludeTransparentMargins() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let icons = root.appendingPathComponent("Sources/Breather/Resources/Assets.xcassets/AppIcon.appiconset")
+        for size in [16, 32, 128, 256, 512] {
+            for scale in [1, 2] {
+                let name = "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"
+                let data = try Data(contentsOf: icons.appendingPathComponent(name))
+                let bitmap = try XCTUnwrap(NSBitmapImageRep(data: data))
+                let width = size * scale
+                XCTAssertEqual(bitmap.pixelsWide, width, name)
+                XCTAssertEqual(bitmap.pixelsHigh, width, name)
+                for x in [0, width - 1] {
+                    for y in [0, width - 1] {
+                        XCTAssertEqual(bitmap.colorAt(x: x, y: y)?.alphaComponent, 0, name)
+                    }
+                }
+                let middle = width / 2
+                let body = (0..<width).filter { (bitmap.colorAt(x: $0, y: middle)?.alphaComponent ?? 0) > 0.5 }
+                XCTAssertEqual(Double(body.count) / Double(width), 0.8, accuracy: 0.08, name)
+            }
+        }
+    }
+
+    func testAboutWebsiteAndTaglineAssets() throws {
+        XCTAssertNotNil(AboutBrand.resources.image(forResource: "about-logo"))
+        for (language, path) in [(AppLanguage.simplifiedChinese, "zh"), (.traditionalChinese, "zh"), (.english, "en")] {
+            XCTAssertEqual(AboutBrand.website(for: language).absoluteString, "https://breather.m3tar.party/\(path)/")
+            let name = AboutBrand.taglineAsset(for: language)
+            let image = try XCTUnwrap(AboutBrand.resources.image(forResource: name))
+            XCTAssertEqual(image.size, language == .english
+                ? NSSize(width: 181, height: 23)
+                : NSSize(width: 118, height: 21))
+            XCTAssertTrue(image.isTemplate)
+        }
+    }
+
     func testUpdateFeedbackDoesNotReplayAfterPageSwitch() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["BREATHER_WINDOW_TEST"] == "1")
         let previous = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
@@ -79,11 +116,7 @@ final class SettingsLayoutTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["BREATHER_WINDOW_TEST"] == "1")
         let previous = UserDefaults.standard.string(forKey: AppLanguage.preferenceKey)
         defer { restoreLanguage(previous) }
-        let app = NSApplication.shared
-        let previousIcon = app.applicationIconImage
-        let sourceRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        app.applicationIconImage = NSImage(contentsOf: sourceRoot.appendingPathComponent("Sources/Breather/Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png"))
-        defer { app.applicationIconImage = previousIcon }
+        _ = NSApplication.shared
         let suite = "AboutToastScreenshots.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -120,6 +153,21 @@ final class SettingsLayoutTests: XCTestCase {
             await monitor.checkNow() // Clear the preceding language's simulated available-release cache.
             UserDefaults.standard.set(language.rawValue, forKey: AppLanguage.preferenceKey)
             LocalizationRefresh.shared.refresh()
+            if language == .english {
+                window.setContentSize(NSSize(width: 600, height: 480))
+                host.rootView = AnyView(AboutSettingsScreen(updateMonitor: monitor, diagnostics: controller)
+                    .defaultScrollAnchor(.bottom, for: .initialOffset)
+                    .preferredColorScheme(.light))
+                try await settle()
+                try capture("about-en-short-bottom")
+                host.rootView = AnyView(EmptyView())
+                window.setContentSize(NSSize(width: 840, height: 700))
+                try await settle()
+            }
+            host.rootView = AnyView(AboutSettingsScreen(updateMonitor: monitor, diagnostics: controller)
+                .background(Color(nsColor: .windowBackgroundColor)).preferredColorScheme(.dark))
+            try await settle()
+            try capture("about-\(language.rawValue)-dark")
             host.rootView = AnyView(AboutSettingsScreen(updateMonitor: monitor, diagnostics: controller)
                 .background(Color(nsColor: .windowBackgroundColor)).preferredColorScheme(.light))
             try await settle()

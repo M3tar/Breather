@@ -24,7 +24,7 @@ struct SettingsReleaseNotesCard: View {
             ViewThatFits(in: .vertical) {
                 highlights.fixedSize(horizontal: false, vertical: true)
                 ScrollView { highlights }
-                    .scrollIndicators(.hidden)
+                    .scrollIndicators(.never)
                     .frame(height: maximumHighlightsHeight)
             }
             .frame(maxHeight: maximumHighlightsHeight)

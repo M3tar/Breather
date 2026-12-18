@@ -8,6 +8,24 @@ import XCTest
 
 @MainActor
 final class RestOverlayTests: XCTestCase {
+    func testLockButtonPreferenceMigratesPersistsAndResets() throws {
+        let decoder = JSONDecoder()
+        let legacy = try decoder.decode(AppSettings.self, from: Data("{}".utf8))
+        XCTAssertTrue(legacy.showRestLockButton)
+        let suite = "RestLockButtonTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SettingsStore(userDefaults: defaults)
+        XCTAssertTrue(store.settings.showRestLockButton)
+        store.settings.showRestLockButton = false
+        let saved = SettingsStore(userDefaults: defaults).settings
+        XCTAssertFalse(RestOverlaySession(kind: .rest, settings: saved, totalSeconds: 60).showsLockButton)
+        XCTAssertFalse(RestOverlaySession(kind: .preview, settings: legacy, totalSeconds: 60).showsLockButton)
+        XCTAssertTrue(RestOverlaySession(kind: .rest, settings: legacy, totalSeconds: 60).showsLockButton)
+        XCTAssertTrue(SettingsResetScope.schedule.restoringDefaults(in: saved).showRestLockButton)
+        XCTAssertFalse(SettingsResetScope.restOverlay.restoringDefaults(in: saved).showRestLockButton)
+    }
+
     func testCloudTrainSpeedDefaultsToHalfAndPersistsThroughSettingsStore() throws {
         XCTAssertEqual(AppSettings().cloudTrainPlaybackSpeed, .half)
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).cloudTrainPlaybackSpeed, .half)
@@ -1124,17 +1142,19 @@ final class RestOverlayTests: XCTestCase {
         settings.restOverlayContentMode = .classic
         settings.restOverlayPrompt = .lookFar
         settings.restOverlaySubtitle = .leaveScreen
-        let session = RestOverlaySession(kind: .rest, settings: settings, totalSeconds: 60, remainingSeconds: 24)
 
         for language in [AppLanguage.simplifiedChinese, .traditionalChinese, .english] {
             UserDefaults.standard.set(language.rawValue, forKey: AppLanguage.preferenceKey)
             LocalizationRefresh.shared.refresh()
+            let session = RestOverlaySession(kind: .rest, settings: settings, totalSeconds: 60, remainingSeconds: 24)
             let view = RestOverlayShell(session: session, actions: .rest(
                 snoozeDuration: 180, canSnooze: true, canSkip: true,
-                onSnooze: {}, onSkip: {}, onRecent: {}
+                onSnooze: {}, onSkip: {}, onRecent: {}, onLock: {}
             ))
-            .frame(width: 800, height: 600)
-            try render(view, to: directory.appendingPathComponent("localized-\(language.rawValue).png"))
+            try render(view.frame(width: 800, height: 600),
+                       to: directory.appendingPathComponent("localized-\(language.rawValue).png"))
+            try render(view.environment(\.colorScheme, .dark).frame(width: 360, height: 600),
+                       to: directory.appendingPathComponent("localized-narrow-\(language.rawValue).png"))
         }
     }
 

@@ -628,6 +628,7 @@ struct AppSettings: Codable, Equatable {
     var allowSkip: Bool = true
     var allowEscToSkip: Bool = true
     var snoozeDuration: TimeInterval = 3 * 60
+    var showRestLockButton = true
     var recoveryNudgeThreshold: Int = 2
     var strictMode: Bool = false
     var autoPauseDuringDisplayMirroring: Bool = true
@@ -696,6 +697,7 @@ struct AppSettings: Codable, Equatable {
         restOverlayBackground = migratesSheerLinen
             ? .linen
             : try container.decodeIfPresent(RestOverlayBackground.self, forKey: .restOverlayBackground) ?? .sun
+        showRestLockButton = try container.decodeIfPresent(Bool.self, forKey: .showRestLockButton) ?? showRestLockButton
         restOverlayFadeAnimation = try container.decodeIfPresent(Bool.self, forKey: .restOverlayFadeAnimation) ?? true
         restOverlayTranslucentBackground = migratesSheerLinen
             ? false

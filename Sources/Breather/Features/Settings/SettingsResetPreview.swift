@@ -106,6 +106,7 @@ struct SettingsResetPreview: Identifiable {
             setting("strictMode", "严格模式", \.strictMode, onOff)
             setting("snoozeDuration", "延后时长", \.snoozeDuration, duration)
             setting("recoveryNudgeThreshold", "连续未休息次数", \.recoveryNudgeThreshold, count)
+            setting("showRestLockButton", "显示锁屏按钮", \.showRestLockButton, onOff)
         case .menuBar:
             add("menuBarIcon", "菜单栏图标", MenuBarIconSetting(settings: settings),
                 MenuBarIconSetting(settings: defaults), { $0.title })

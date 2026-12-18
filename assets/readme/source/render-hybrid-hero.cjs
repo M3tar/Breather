@@ -11,7 +11,7 @@ const backgroundPath = path.join(
 );
 const iconPath = path.join(
   repositoryRoot,
-  "Sources/Breather/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
+  "Sources/AppIcon.icon/Assets/Breather.png",
 );
 const variants = [
   {

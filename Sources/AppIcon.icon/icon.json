@@ -1,0 +1,17 @@
+{
+  "fill" : { "solid" : "srgb:0.62500,0.78000,0.91500,1.00000" },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "Breather.png",
+          "name" : "Breather"
+        }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0 }
+    }
+  ],
+  "supported-platforms" : { "squares" : "shared" }
+}

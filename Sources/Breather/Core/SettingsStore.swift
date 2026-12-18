@@ -14,6 +14,7 @@ enum SettingsResetScope: CaseIterable {
             restored.allowEscToSkip = defaults.allowEscToSkip
             restored.snoozeDuration = defaults.snoozeDuration
             restored.recoveryNudgeThreshold = defaults.recoveryNudgeThreshold
+            restored.showRestLockButton = defaults.showRestLockButton
             restored.strictMode = defaults.strictMode
             restored.autoPauseDuringDisplayMirroring = defaults.autoPauseDuringDisplayMirroring
             restored.automaticRestMode = defaults.automaticRestMode

@@ -6,6 +6,7 @@ struct AboutSettingsScreen: View {
     var diagnostics: DiagnosticsController? = nil
     @StateObject private var feedback = SettingsToastPresenter()
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
 
     private let repositoryURL = URL(string: "https://github.com/M3tar/Breather")!
     private let feedbackURL = URL(
@@ -18,7 +19,7 @@ struct AboutSettingsScreen: View {
     var body: some View {
         SettingsScreenContainer {
             VStack(spacing: 8) {
-                Image(nsImage: NSApp.applicationIconImage)
+                Image("about-logo", bundle: AboutBrand.resources)
                     .resizable()
                     .interpolation(.high)
                     .frame(width: 80, height: 80)
@@ -44,6 +45,13 @@ struct AboutSettingsScreen: View {
                     destination: repositoryURL
                 )
             }
+
+            Image(AboutBrand.taglineAsset(for: .effective), bundle: AboutBrand.resources)
+                .accessibilityLabel(L.tr("留点时间给自己。"))
+                .foregroundStyle(colorScheme == .dark
+                    ? Color(red: 175/255, green: 198/255, blue: 220/255)
+                    : Color(red: 80/255, green: 103/255, blue: 125/255))
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .overlay {
             GeometryReader { geometry in
@@ -105,6 +113,14 @@ struct AboutSettingsScreen: View {
                         }
                     }
                 }
+
+                SettingsDivider()
+
+                AboutActionRow(
+                    title: L.tr("官方网站"),
+                    systemImage: nil,
+                    destination: AboutBrand.website(for: .effective)
+                )
             }
             .padding(.vertical, 2)
         }
@@ -170,17 +186,38 @@ struct AboutSettingsScreen: View {
     }
 }
 
+@MainActor
+enum AboutBrand {
+    static func website(for language: AppLanguage) -> URL {
+        URL(string: language == .english ? "https://breather.m3tar.party/en/" : "https://breather.m3tar.party/zh/")!
+    }
+
+    static var resources: Bundle {
+        #if SWIFT_PACKAGE
+        Bundle.module
+        #else
+        Bundle.main
+        #endif
+    }
+
+    static func taglineAsset(for language: AppLanguage) -> String {
+        "about-tagline-" + language.rawValue
+    }
+}
+
 private struct AboutActionRow: View {
     let title: String
-    let systemImage: String
+    let systemImage: String?
     let destination: URL
 
     var body: some View {
         Link(destination: destination) {
             HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .frame(width: 18)
-                    .foregroundStyle(.secondary)
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .frame(width: 18)
+                        .foregroundStyle(.secondary)
+                }
 
                 Text(title)
 

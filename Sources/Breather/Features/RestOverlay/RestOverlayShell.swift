@@ -2,7 +2,7 @@ import SwiftUI
 
 enum RestOverlayActions {
     case rest(snoozeDuration: TimeInterval, canSnooze: Bool, canSkip: Bool,
-              onSnooze: () -> Void, onSkip: () -> Void, onRecent: () -> Void)
+              onSnooze: () -> Void, onSkip: () -> Void, onRecent: () -> Void, onLock: (() -> Void)? = nil)
     case preview(onClose: () -> Void)
 }
 
@@ -206,9 +206,9 @@ struct RestOverlayShell: View {
             Button(L.tr("关闭预览"), action: onClose)
                 .buttonStyle(RestOverlayActionButtonStyle(style: style))
                 .padding(.top, 10)
-        case let .rest(duration, canSnooze, canSkip, onSnooze, onSkip, onRecent):
-            if canSnooze || canSkip {
-                HStack(spacing: 24) {
+        case let .rest(duration, canSnooze, canSkip, onSnooze, onSkip, onRecent, onLock):
+            if canSnooze || canSkip || onLock != nil {
+                RestActionLayout(hasLock: onLock != nil) {
                     if canSnooze {
                         Button(L.tr("延后 \(Self.formattedDuration(duration))"), action: onSnooze)
                     }
@@ -216,8 +216,11 @@ struct RestOverlayShell: View {
                         Button(L.tr("我刚休息过"), action: onRecent)
                         Button(L.tr("跳过"), action: onSkip)
                     }
+                    if let onLock {
+                        Button(L.tr("锁屏"), action: onLock)
+                    }
                 }
-                .buttonStyle(RestOverlayActionButtonStyle(style: style))
+                .buttonStyle(RestOverlayActionButtonStyle(style: style, fillsColumn: true))
                 .padding(.top, 10)
             }
         }
@@ -225,6 +228,47 @@ struct RestOverlayShell: View {
 
     private static func formattedDuration(_ duration: TimeInterval) -> String {
         duration >= 60 ? L.tr("\(max(1, Int(duration / 60))) 分钟") : L.tr("\(max(1, Int(duration))) 秒")
+    }
+}
+
+/// Use the widest translated label for every column. The optional lock
+/// action starts its own centered row, even when the other actions wrap.
+private struct RestActionLayout: Layout {
+    let hasLock: Bool
+    private let gap: CGFloat = 10
+
+    private func columns(for width: CGFloat?, cellWidth: CGFloat, count: Int) -> Int {
+        let primaryCount = max(1, count - (hasLock ? 1 : 0))
+        guard let width, width.isFinite else { return primaryCount }
+        return max(1, Int(min(CGFloat(primaryCount), (width + gap) / (cellWidth + gap))))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = sizes.map(\.width).max() ?? 0
+        let height = sizes.map(\.height).max() ?? 0
+        let count = columns(for: proposal.width, cellWidth: width, count: sizes.count)
+        let primaryCount = sizes.count - (hasLock ? 1 : 0)
+        let rows = (primaryCount + count - 1) / count + (hasLock ? 1 : 0)
+        return CGSize(width: CGFloat(count) * width + CGFloat(count - 1) * gap,
+                      height: CGFloat(rows) * height + CGFloat(max(0, rows - 1)) * gap)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = sizes.map(\.width).max() ?? 0
+        let height = sizes.map(\.height).max() ?? 0
+        let count = columns(for: bounds.width, cellWidth: width, count: sizes.count)
+        let primaryCount = sizes.count - (hasLock ? 1 : 0)
+        for (index, subview) in subviews.enumerated() {
+            let isLock = hasLock && index == primaryCount
+            let row = isLock ? (primaryCount + count - 1) / count : index / count
+            let rowCount = isLock ? 1 : min(count, primaryCount - row * count)
+            let column = isLock ? 0 : index % count
+            let x = bounds.midX + (CGFloat(column) - CGFloat(rowCount - 1) / 2) * (width + gap)
+            subview.place(at: CGPoint(x: x, y: bounds.minY + CGFloat(row) * (height + gap)),
+                          anchor: .top, proposal: ProposedViewSize(width: width, height: height))
+        }
     }
 }
 

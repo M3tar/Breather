@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import XCTest
 @testable import Breather
@@ -38,6 +39,31 @@ final class BreakSchedulerPauseAndMirroringTests: XCTestCase {
         notificationService = nil
         idleMonitor = nil
         clock = nil
+    }
+
+    func testMenuBarMatchesPanelAfterWorkAndSnoozeTicks() async {
+        let scheduler = makeScheduler()
+        var title = ""
+        let observation = MenuBarController.statusItemChanges(for: scheduler)
+            .sink { title = scheduler.menuBarTitle }
+        defer { observation.cancel() }
+
+        func checkNextTick() async {
+            let previous = scheduler.remainingSeconds
+            scheduler.tick()
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.async { continuation.resume() }
+            }
+            XCTAssertEqual(scheduler.remainingSeconds, previous - 1)
+            XCTAssertEqual(title, scheduler.formattedTime)
+        }
+
+        await checkNextTick()
+        scheduler.startRestNow()
+        scheduler.snoozeBreak()
+        XCTAssertEqual(scheduler.state, .snoozing)
+        await checkNextTick()
+        await checkNextTick()
     }
 
     func testNewStoreUsesConfiguredProductDefaults() {

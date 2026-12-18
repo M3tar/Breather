@@ -62,6 +62,30 @@ final class InstalledReleaseNoticeTests: XCTestCase {
         }
     }
 
+    func testVersion090NotesHaveCopyForEachSupportedLanguage() throws {
+        let notes = try XCTUnwrap(InstalledReleaseNotes.bundled(for: "0.9.0"))
+        XCTAssertEqual(notes.localizedHighlights(language: .simplifiedChinese), [
+            "休息时可一键锁屏，严格模式下也能使用。",
+            "可从「关于」打开 Breather 官网。",
+            "修复菜单栏倒计时有时慢一秒的问题。",
+            "修复休息明细和更新摘要中多余的滚动条。",
+        ])
+        XCTAssertEqual(notes.localizedHighlights(language: .traditionalChinese), [
+            "休息時可一鍵鎖定螢幕，嚴格模式下也能使用。",
+            "可從「關於」開啟 Breather 官網。",
+            "修正選單列倒數計時有時慢一秒的問題。",
+            "修正休息明細和更新摘要中多餘的捲軸。",
+        ])
+        XCTAssertEqual(notes.localizedHighlights(language: .english), [
+            "Lock your Mac during a break, even in Strict Mode.",
+            "Open the Breather website from About.",
+            "Fixed a one-second lag in the menu bar countdown.",
+            "Removed unwanted scroll bars from break details and update summaries.",
+        ])
+        XCTAssertEqual(String(format: L.tr("已更新到 %@", language: .english), notes.version), "Updated to 0.9.0")
+        XCTAssertEqual(L.tr("关闭本版更新提示", language: .english), "Dismiss update summary")
+    }
+
     func testBundledNotesHaveCopyForEachSupportedLanguage() throws {
         let notes = try XCTUnwrap(InstalledReleaseNotes.bundled(for: "0.8.0"))
         XCTAssertEqual(notes.localizedHighlights(language: .simplifiedChinese), [
@@ -97,8 +121,8 @@ final class InstalledReleaseNoticeTests: XCTestCase {
         _ = NSApplication.shared
 
         try withDefaults { defaults in
-            _ = launch("0.7.0", in: defaults)
-            let notice = launch("0.8.0", in: defaults)
+            _ = launch("0.8.0", in: defaults)
+            let notice = launch("0.9.0", in: defaults)
             let frame = NSRect(x: 0, y: 0, width: 150, height: SettingsWindowMetrics.minimumSize.height)
             let host = NSHostingView(rootView: SettingsSidebar(
                 selectedSection: .constant(.schedule), hasAvailableUpdate: false,
@@ -127,6 +151,7 @@ final class InstalledReleaseNoticeTests: XCTestCase {
                 XCTAssertLessThan(cardHeight, 230, "The release summary should fit the scrollable card")
 
                 if language == .english {
+                    @MainActor
                     func findSummaryScroll(in view: NSView) -> NSScrollView? {
                         if let scroll = view as? NSScrollView,
                            scroll.documentView?.bounds.height ?? 0 > scroll.contentView.bounds.height {
@@ -142,6 +167,7 @@ final class InstalledReleaseNoticeTests: XCTestCase {
                     scroll.scrollWheel(with: try XCTUnwrap(NSEvent(cgEvent: wheel)))
                     RunLoop.main.run(until: Date().addingTimeInterval(0.2))
                     XCTAssertGreaterThan(scroll.contentView.bounds.minY, initialOffset)
+                    XCTAssertFalse(scroll.hasVerticalScroller)
                     let document = try XCTUnwrap(scroll.documentView)
                     let bottom = document.bounds.height - scroll.contentView.bounds.height
                     scroll.contentView.scroll(to: CGPoint(x: 0, y: bottom))
@@ -168,7 +194,7 @@ final class InstalledReleaseNoticeTests: XCTestCase {
                     RunLoop.main.run(until: Date().addingTimeInterval(0.1))
                     host.layoutSubtreeIfNeeded()
                     XCTAssertNil(notice.pendingNotes)
-                    XCTAssertNil(launch("0.8.0", in: defaults).pendingNotes)
+                    XCTAssertNil(launch("0.9.0", in: defaults).pendingNotes)
                     try captureSidebar(host, named: "dismissed")
                 }
             }

@@ -131,6 +131,8 @@ brew upgrade --cask M3tar/tap/breather
 
 九种画面，留给不同心情的休息。在“设置 → 休息界面”选择主题、提示语和声音；通过底部的“全屏预览”随时体验动态效果，不影响当前工作计时。
 
+休息时默认显示“锁屏”按钮，可以在“设置 → 计划 → 休息操作”中关闭。锁屏时长是否计为完成休息，遵循当前的自动休息设置。
+
 <p align="center">
   <a href="screenshots/rest-pixel-roam-light-render.png"><img src="screenshots/rest-pixel-roam-light-render.png" width="48%" alt="像素漫游浅色休息界面的实际组件渲染"></a>
   <a href="screenshots/rest-pixel-roam-dark-render.png"><img src="screenshots/rest-pixel-roam-dark-render.png" width="48%" alt="像素漫游深色休息界面的实际组件渲染"></a>
@@ -330,13 +332,15 @@ xcodebuild \
   build
 ```
 
-生成压缩的发布 DMG：
+生成压缩的发布 DMG。前两条命令为当前工作目录配置 Finder 布局工具，只需执行一次。安装和运行 Breather 无需这些工具。
 
 ```sh
-./scripts/build-dmg.sh 0.8.0
+python3 -m venv build/dmg-tools
+build/dmg-tools/bin/python -m pip install ds-store==1.3.4 mac-alias==2.2.4
+./scripts/build-dmg.sh 0.9.0
 ```
 
-安装包会写入 `dist/Breather-0.8.0.dmg`。如果开发机积累了旧的发布版注册记录，可以检查并修复 LaunchServices：
+安装包会写入 `dist/Breather-0.9.0.dmg`。如果开发机积累了旧的发布版注册记录，可以检查并修复 LaunchServices：
 
 ```sh
 ./scripts/reset-local-release-registration.sh --dry-run

@@ -32,6 +32,7 @@ final class RestOverlaySession: ObservableObject {
     let cloudTrainForegroundSpeed: CloudTrainForegroundSpeed
     let background: RestOverlayBackground
     let translucent: Bool
+    let showsLockButton: Bool
     let fadeAnimation: Bool
     let rainAmbienceEnabled: Bool
     let copy: RestOverlayCopy
@@ -61,6 +62,7 @@ final class RestOverlaySession: ObservableObject {
         cloudTrainForegroundSpeed = settings.cloudTrainForegroundSpeed
         background = contentMode == .classic ? settings.restOverlayBackground : .solid
         translucent = contentMode == .classic && settings.restOverlayTranslucentBackground
+        showsLockButton = kind == .rest && settings.showRestLockButton
         fadeAnimation = settings.restOverlayFadeAnimation
         rainAmbienceEnabled = settings.rainAmbienceEnabled
         copy = RestOverlayCopy(settings: settings, showsRecoveryNudge: showsRecoveryNudge)
